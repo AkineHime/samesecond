@@ -67,6 +67,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
         }
         heartbeat = setInterval(() => {
           write(': ping\n\n');
+          if (closed) return; // the ping found the viewer gone; do not sign them in again
           store.touch(id, conn, member).catch(() => {});
         }, HEARTBEAT_MS);
         lifetime = setTimeout(stop, LIFETIME_MS);

@@ -1,15 +1,15 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Member, Playback } from '@/lib/types';
 import { Avatar, Brand, Icon } from './icons';
 import { Loader } from './loader';
 import { Panel } from './panel';
 import { Theater } from './theater';
-import { useRoom, type Me } from './use-room';
+import { useRoom } from './use-room';
 
 /** The name form also gives the browser the click it needs before it will play sound. */
 export function RoomGate({ roomId }: { roomId: string }) {
-  const [me, setMe] = useState<Me | null>(null);
+  const [me, setMe] = useState<Member | null>(null);
   const [name, setName] = useState('');
 
   useEffect(() => setName(localStorage.getItem('name') ?? ''), []);
@@ -22,22 +22,22 @@ export function RoomGate({ roomId }: { roomId: string }) {
         <h1>Join the room</h1>
       </div>
       <div className="glass">
-      <p>Everyone here sees the same video at the same moment.</p>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          const clean = name.replace(/\s+/g, ' ').trim();
-          if (!clean) return;
-          localStorage.setItem('name', clean);
-          setMe({ id: crypto.randomUUID(), name: clean });
-        }}
-      >
-        <label htmlFor="name">Your name</label>
-        <div className="row">
-          <input id="name" required maxLength={24} autoFocus autoComplete="nickname" value={name} onChange={(e) => setName(e.target.value)} />
-          <button className="primary">Join</button>
-        </div>
-      </form>
+        <p>Everyone here sees the same video at the same moment.</p>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const clean = name.replace(/\s+/g, ' ').trim();
+            if (!clean) return;
+            localStorage.setItem('name', clean);
+            setMe({ id: crypto.randomUUID(), name: clean });
+          }}
+        >
+          <label htmlFor="name">Your name</label>
+          <div className="row">
+            <input id="name" required maxLength={24} autoFocus autoComplete="nickname" value={name} onChange={(e) => setName(e.target.value)} />
+            <button className="primary">Join</button>
+          </div>
+        </form>
       </div>
     </main>
   );
@@ -50,11 +50,12 @@ const VERBS: Record<Playback['action'], string> = {
   seek: 'moved to a different part',
 };
 
-function Room({ roomId, me }: { roomId: string; me: Me }) {
+function Room({ roomId, me }: { roomId: string; me: Member }) {
   const { state, chat, members, connected, send, serverNow } = useRoom(roomId, me);
   const [problem, setProblem] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [queued, setQueued] = useState(0); // goes up with each video this viewer adds
+  const stage = useRef<HTMLDivElement>(null);
   const { media, playback, queue } = state;
 
   useEffect(() => setProblem(null), [media?.key]);
@@ -91,15 +92,25 @@ function Room({ roomId, me }: { roomId: string; me: Me }) {
         <Loader send={send} onQueued={() => setQueued((n) => n + 1)} />
       </header>
       <main>
-        {media && playback ? (
-          <Theater key={media.key} media={media} playback={playback} nextKey={queue[0]?.key} serverNow={serverNow} send={send} onProblem={setProblem} />
-        ) : (
-          <div className="stage">
+        {/* Outlives each video, so full screen stays on when the queue moves along. */}
+        <div className="stage" ref={stage}>
+          {media && playback ? (
+            <Theater
+              key={media.key}
+              media={media}
+              playback={playback}
+              nextKey={queue[0]?.key}
+              stage={stage}
+              serverNow={serverNow}
+              send={send}
+              onProblem={setProblem}
+            />
+          ) : (
             <div className="screen empty">
               <p>Paste a link above and it opens here for everyone.</p>
             </div>
-          </div>
-        )}
+          )}
+        </div>
         <div className="now">
           <div>
             <h1>{media ? media.title : 'Nothing on yet'}</h1>
@@ -121,12 +132,12 @@ function Room({ roomId, me }: { roomId: string; me: Me }) {
           </p>
         )}
       </main>
-      <Panel state={state} chat={chat} me={me} send={send} serverNow={serverNow} queued={queued} />
+      <Panel state={state} chat={chat} send={send} serverNow={serverNow} queued={queued} />
     </div>
   );
 }
 
-function People({ members, me }: { members: Member[]; me: Me }) {
+function People({ members, me }: { members: Member[]; me: Member }) {
   return (
     <section className="people">
       <h2>{members.length === 1 ? '1 person here' : `${members.length} people here`}</h2>

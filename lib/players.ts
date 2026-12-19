@@ -4,8 +4,8 @@ export interface Player {
   /** `slack`: how far off the picture may be before it is worth a jump (YouTube goes black during one). */
   pause(position: number, slack: number): void;
   seek(position: number): void;
-  /** Nudges speed to close a small gap without a visible jump. False if this player cannot. */
-  nudge(rate: number): boolean;
+  /** Changes speed slightly to close a small gap without a visible jump. YouTube cannot. */
+  nudge(rate: number): void;
   time(): number;
   duration(): number;
   isPlaying(): boolean;
@@ -73,7 +73,6 @@ export function createFilePlayer(mount: HTMLElement, src: string, events: Player
     },
     nudge(rate) {
       if (video.playbackRate !== rate) video.playbackRate = rate;
-      return true;
     },
     time: () => video.currentTime,
     duration: () => (Number.isFinite(video.duration) ? video.duration : 0),
@@ -260,7 +259,7 @@ export function createYouTubePlayer(mount: HTMLElement, videoId: string, start: 
       lastCommand = Date.now();
       yt.seekTo(position, true);
     },
-    nudge: () => false,
+    nudge() {},
     time: () => yt?.getCurrentTime() ?? 0,
     duration: () => yt?.getDuration() ?? 0,
     isPlaying: () => {

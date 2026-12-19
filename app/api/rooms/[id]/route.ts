@@ -3,7 +3,7 @@ import { youtubeChapters } from '@/lib/chapters';
 import { resolveDrive } from '@/lib/drive';
 import { parseLink } from '@/lib/media';
 import { CLIENT_ID, QUEUE_MAX, ROOM_ID, cleanName, getStore, storeReady } from '@/lib/store';
-import type { Chapter, Media, Playback } from '@/lib/types';
+import type { Media, Playback, RoomState } from '@/lib/types';
 
 const fail = (error: string, status = 400) => Response.json({ error }, { status });
 
@@ -29,6 +29,29 @@ async function youtubeInfo(id: string): Promise<{ title?: string; error?: string
   }
 }
 
+/** Turns a pasted link into a video, looking up its title and sections. */
+async function resolve(body: Record<string, unknown>, origin: string): Promise<{ media: Media; start: number } | { error: string }> {
+  if (typeof body.url !== 'string') return { error: 'Paste a link first.' };
+  const parsed = parseLink(body.url, process.env.NODE_ENV !== 'production');
+  if ('error' in parsed) return parsed;
+  const { start } = parsed;
+  const key = randomUUID();
+
+  if (parsed.kind === 'youtube') {
+    const [info, chapters] = await Promise.all([youtubeInfo(parsed.src), youtubeChapters(parsed.src, origin)]);
+    if (info.error) return { error: info.error };
+    const media: Media = { key, kind: 'youtube', src: parsed.src, title: info.title ?? parsed.title };
+    if (chapters.length) media.chapters = chapters;
+    return { media, start };
+  }
+  if (parsed.kind === 'drive') {
+    const file = await resolveDrive(parsed.src, origin);
+    return 'error' in file ? file : { media: { key, kind: 'file', ...file }, start };
+  }
+  const given = typeof body.title === 'string' ? body.title.trim().slice(0, 120) : ''; // an upload's own name
+  return { media: { key, kind: 'file', src: parsed.src, title: given || parsed.title }, start };
+}
+
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   if (!storeReady()) return fail('This site is not finished being set up (Redis is missing).', 503);
   const { id } = await params;
@@ -47,97 +70,65 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!name || typeof body.clientId !== 'string' || !CLIENT_ID.test(body.clientId)) return fail('Bad request.');
 
   const store = getStore();
-
-  if (body.type === 'chat') {
-    const message = typeof body.text === 'string' ? body.text.trim().slice(0, 500) : '';
-    if (!message) return fail('Write a message first.');
-    const msg = { id: randomUUID(), clientId: body.clientId, name, text: message, at: Date.now() };
-    await store.addChat(id, msg);
-    await store.publish(id, { t: 'chat', message: msg });
-    return Response.json({ ok: true });
-  }
-
-  if (body.type === 'unqueue' || body.type === 'next') {
-    if (typeof body.key !== 'string') return fail('Bad request.');
-    const { state: before } = await store.snapshot(id);
-    // Every viewer asks for the next video when one ends. The first to ask moves the room on.
-    if (body.type === 'next' && before.media?.key !== body.mediaKey) return Response.json({ state: before });
-    const item = await store.takeQueued(id, body.key);
-    if (!item) return Response.json({ state: before });
-    let state;
-    if (body.type === 'next') {
-      const { by, start, ...next } = item;
-      state = await store.setPlayback(
-        id,
-        { mediaKey: next.key, playing: true, position: start, updatedAt: Date.now() + NEXT_LEAD_MS, action: 'load', by },
-        next,
-      );
-    } else {
-      state = await store.bump(id);
-    }
+  const changed = async (state: RoomState) => {
     await store.publish(id, { t: 'state', state });
     return Response.json({ state });
-  }
+  };
 
-  let media: Media | undefined;
-  let playback: Playback;
+  switch (body.type) {
+    case 'chat': {
+      const message = typeof body.text === 'string' ? body.text.trim().slice(0, 500) : '';
+      if (!message) return fail('Write a message first.');
+      const msg = { id: randomUUID(), clientId: body.clientId, name, text: message, at: Date.now() };
+      await store.addChat(id, msg);
+      await store.publish(id, { t: 'chat', message: msg });
+      return Response.json({ ok: true });
+    }
 
-  if (body.type === 'load' || body.type === 'queue') {
-    if (typeof body.url !== 'string') return fail('Paste a link first.');
-    const parsed = parseLink(body.url, process.env.NODE_ENV !== 'production');
-    if ('error' in parsed) return fail(parsed.error);
-    let src = parsed.src;
-    let chapters: Chapter[] = [];
-    let title = typeof body.title === 'string' && body.title.trim() ? body.title.trim().slice(0, 120) : parsed.title;
-    if (parsed.kind === 'youtube') {
-      const [info, found] = await Promise.all([
-        youtubeInfo(parsed.src),
-        youtubeChapters(parsed.src, new URL(req.url).origin),
-      ]);
-      if (info.error) return fail(info.error);
-      title = info.title ?? title;
-      chapters = found;
-    }
-    if (parsed.kind === 'drive') {
-      const file = await resolveDrive(parsed.src, new URL(req.url).origin);
-      if ('error' in file) return fail(file.error);
-      ({ src, title } = file);
-    }
-    media = { key: randomUUID(), kind: parsed.kind === 'youtube' ? 'youtube' : 'file', src, title };
-    if (chapters.length) media.chapters = chapters;
-    if (body.type === 'queue') {
-      const { state: before } = await store.snapshot(id);
-      if (before.queue.length >= QUEUE_MAX) return fail(`The queue is full (${QUEUE_MAX} videos).`);
-      // With nothing on, there is nothing to wait for: it is loaded below instead.
-      if (before.media) {
-        const state = await store.enqueue(id, { ...media, by: name, start: parsed.start });
-        await store.publish(id, { t: 'state', state });
-        return Response.json({ state });
+    case 'load':
+    case 'queue': {
+      const found = await resolve(body, new URL(req.url).origin);
+      if ('error' in found) return fail(found.error);
+      const { media, start } = found;
+      if (body.type === 'queue') {
+        const state = await store.state(id);
+        if (state.queue.length >= QUEUE_MAX) return fail(`The queue is full (${QUEUE_MAX} videos).`);
+        // With nothing on, there is nothing to wait for: it is loaded below instead.
+        if (state.media) return changed(await store.enqueue(id, { ...media, by: name, start }));
       }
+      // Starts paused so everyone can get the video ready before someone presses play.
+      const playback: Playback = { mediaKey: media.key, playing: false, position: start, updatedAt: Date.now(), action: 'load', by: name };
+      return changed(await store.setPlayback(id, playback, media));
     }
-    // Starts paused so everyone can get the video ready before someone presses play.
-    playback = { mediaKey: media.key, playing: false, position: parsed.start, updatedAt: Date.now(), action: 'load', by: name };
-  } else if (body.type === 'play' || body.type === 'pause' || body.type === 'seek') {
-    const { position } = body;
-    if (typeof position !== 'number' || !Number.isFinite(position) || position < 0 || position > 1e6) {
-      return fail('Bad request.');
-    }
-    const { state } = await store.snapshot(id);
-    if (!state.media || !state.playback) return fail('Nothing is loaded.', 409);
-    if (state.media.key !== body.mediaKey) return fail('The video was changed.', 409);
-    playback = {
-      mediaKey: state.media.key,
-      playing: body.type === 'seek' ? state.playback.playing : body.type === 'play',
-      position,
-      updatedAt: Date.now(),
-      action: body.type,
-      by: name,
-    };
-  } else {
-    return fail('Bad request.');
-  }
 
-  const state = await store.setPlayback(id, playback, media);
-  await store.publish(id, { t: 'state', state });
-  return Response.json({ state });
+    case 'unqueue':
+    case 'next': {
+      if (typeof body.key !== 'string') return fail('Bad request.');
+      const state = await store.state(id);
+      // Every viewer asks for the next video when one ends. The first to ask moves the room on.
+      if (body.type === 'next' && state.media?.key !== body.mediaKey) return Response.json({ state });
+      const item = await store.takeQueued(id, body.key);
+      if (!item) return Response.json({ state });
+      if (body.type === 'unqueue') return changed(await store.bump(id));
+      const { by, start, ...media } = item;
+      const updatedAt = Date.now() + NEXT_LEAD_MS;
+      const playback: Playback = { mediaKey: media.key, playing: true, position: start, updatedAt, action: 'load', by };
+      return changed(await store.setPlayback(id, playback, media));
+    }
+
+    case 'play':
+    case 'pause':
+    case 'seek': {
+      const { type, position } = body;
+      if (typeof position !== 'number' || !Number.isFinite(position) || position < 0 || position > 1e6) return fail('Bad request.');
+      const { media, playback } = await store.state(id);
+      if (!media || !playback) return fail('Nothing is loaded.', 409);
+      if (media.key !== body.mediaKey) return fail('The video was changed.', 409);
+      const playing = type === 'seek' ? playback.playing : type === 'play';
+      return changed(await store.setPlayback(id, { mediaKey: media.key, playing, position, updatedAt: Date.now(), action: type, by: name }));
+    }
+
+    default:
+      return fail('Bad request.');
+  }
 }

@@ -2,8 +2,7 @@
 import { upload } from '@vercel/blob/client';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from './icons';
-
-type Send = (command: Record<string, unknown>) => Promise<string | null>;
+import type { Send } from './use-room';
 
 /** Catches files that would upload for minutes and then not play (HEVC, MKV renamed to .mp4…). */
 function canPlay(file: File): Promise<boolean> {
@@ -103,22 +102,22 @@ export function Loader({ send, onQueued }: { send: Send; onQueued: () => void })
     <section className="loader" aria-label="Choose a video">
       <form className="linkbar" onSubmit={loadLink}>
         <Icon name="link" />
-          <input
-            id="link"
-            aria-label="Video link"
-            type="text"
-            inputMode="url"
-            autoComplete="off"
-            placeholder="Paste a YouTube, Google Drive or .mp4 link"
-            value={link}
-            onChange={(e) => setLink(e.target.value)}
-          />
-          <button value="load" className="primary" disabled={busy} title="Open it now for everyone">
-            Load
-          </button>
-          <button value="queue" disabled={busy} title="Play it after the current video">
-            Queue
-          </button>
+        <input
+          id="link"
+          aria-label="Video link"
+          type="text"
+          inputMode="url"
+          autoComplete="off"
+          placeholder="Paste a YouTube, Google Drive or .mp4 link"
+          value={link}
+          onChange={(e) => setLink(e.target.value)}
+        />
+        <button value="load" className="primary" disabled={busy} title="Open it now for everyone">
+          Load
+        </button>
+        <button value="queue" disabled={busy} title="Play it after the current video">
+          Queue
+        </button>
       </form>
       {uploads && (
         <details>

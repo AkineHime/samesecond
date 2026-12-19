@@ -3,22 +3,21 @@ import { useEffect, useRef, useState } from 'react';
 import { expectedPosition, formatTime } from '@/lib/sync';
 import type { ChatMessage, Media, Playback, Queued, RoomState } from '@/lib/types';
 import { Avatar, Icon } from './icons';
-import type { Me } from './use-room';
+import type { Send } from './use-room';
 
-type Send = (command: Record<string, unknown>) => Promise<string | null>;
+type Run = (command: Record<string, unknown>) => void;
 type Tab = 'chat' | 'queue' | 'sections';
 
 type Props = {
   state: RoomState;
   chat: ChatMessage[];
-  me: Me;
   send: Send;
   serverNow: () => number;
   queued: number;
 };
 
 /** The right-hand column: chat, the queue, and the video's sections when it has any. */
-export function Panel({ state, chat, me, send, serverNow, queued }: Props) {
+export function Panel({ state, chat, send, serverNow, queued }: Props) {
   const { media, playback, queue } = state;
   const [picked, setPicked] = useState<Tab>('chat');
   const [problem, setProblem] = useState<string | null>(null);
@@ -35,7 +34,7 @@ export function Panel({ state, chat, me, send, serverNow, queued }: Props) {
     if (tab === 'chat') setRead(newest);
   }, [tab, newest]);
 
-  const run = (command: Record<string, unknown>) => void send({ ...command, mediaKey: media?.key }).then(setProblem);
+  const run: Run = (command) => void send({ ...command, mediaKey: media?.key }).then(setProblem);
   const button = (id: Tab, label: string) => (
     <button aria-pressed={tab === id} onClick={() => setPicked(id)}>
       {label}
@@ -54,14 +53,14 @@ export function Panel({ state, chat, me, send, serverNow, queued }: Props) {
           {problem}
         </p>
       )}
-      <Chat chat={chat} me={me} send={send} hidden={tab !== 'chat'} />
+      <Chat chat={chat} send={send} hidden={tab !== 'chat'} />
       {tab === 'queue' && <Queue queue={queue} run={run} />}
       {tab === 'sections' && media && playback && <Sections media={media} playback={playback} serverNow={serverNow} run={run} />}
     </aside>
   );
 }
 
-function Queue({ queue, run }: { queue: Queued[]; run: (c: Record<string, unknown>) => void }) {
+function Queue({ queue, run }: { queue: Queued[]; run: Run }) {
   if (!queue.length) return <p className="hint">Nothing queued. Paste a link at the top and press Queue.</p>;
   return (
     <ol className="list" aria-label="Queue">
@@ -89,7 +88,7 @@ function Queue({ queue, run }: { queue: Queued[]; run: (c: Record<string, unknow
   );
 }
 
-type SectionsProps = { media: Media; playback: Playback; serverNow: () => number; run: (c: Record<string, unknown>) => void };
+type SectionsProps = { media: Media; playback: Playback; serverNow: () => number; run: Run };
 
 function Sections({ media, playback, serverNow, run }: SectionsProps) {
   const [time, setTime] = useState(0);
@@ -116,7 +115,7 @@ function Sections({ media, playback, serverNow, run }: SectionsProps) {
   );
 }
 
-function Chat({ chat, me, send, hidden }: { chat: ChatMessage[]; me: Me; send: Send; hidden: boolean }) {
+function Chat({ chat, send, hidden }: { chat: ChatMessage[]; send: Send; hidden: boolean }) {
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
   const list = useRef<HTMLOListElement>(null);

@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon } from './icons';
 import { FramePreview } from './frame-preview';
+import type { Send } from './use-room';
 import { createFilePlayer, createYouTubePlayer, type Player } from '@/lib/players';
 import { expectedPosition, formatTime } from '@/lib/sync';
 import type { Media, Playback } from '@/lib/types';
@@ -17,21 +18,28 @@ const ROGUE_MS = 1500; // how long our player may run in a paused room before we
 const PREVIEW_MS = 300; // how often the picture follows the handle during a drag
 const JUMP_COOLDOWN_MS = 4000; // gives a slow connection time to buffer between jumps
 
+/** Volume is remembered between visits, mute only until the tab closes. */
+function savedSound() {
+  const volume = Number(localStorage.getItem('volume') ?? 1);
+  return { volume: volume >= 0 && volume <= 1 ? volume : 1, muted: sessionStorage.getItem('muted') === 'true' };
+}
+
 type Props = {
   media: Media;
   playback: Playback;
   /** The first video in the queue, if any. */
   nextKey: string | undefined;
   serverNow: () => number;
-  send: (command: Record<string, unknown>) => Promise<string | null>;
+  /** What goes full screen: the player and its controls. */
+  stage: React.RefObject<HTMLDivElement | null>;
+  send: Send;
   onProblem: (message: string | null) => void;
 };
 
-/** Mounted once per video: the parent gives it `key={media.key}`. */
-export function Theater({ media, playback, nextKey, serverNow, send, onProblem }: Props) {
+/** Mounted once per video (the parent gives it `key={media.key}`), and only in the browser, after joining. */
+export function Theater({ media, playback, nextKey, stage, serverNow, send, onProblem }: Props) {
   // Plain strings, because `media` is a new object on every update and must not rebuild the player.
   const { key: mediaKey, kind, src } = media;
-  const stage = useRef<HTMLDivElement>(null);
   const mount = useRef<HTMLDivElement>(null);
   const slider = useRef<HTMLInputElement>(null);
   const player = useRef<Player | null>(null);
@@ -45,9 +53,8 @@ export function Theater({ media, playback, nextKey, serverNow, send, onProblem }
   const [ready, setReady] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const [view, setView] = useState({ time: playback.position, duration: 0, ended: false, finished: false });
-  const [sound, setSound] = useState({ volume: 1, muted: false });
-  const [hover, setHover] = useState<{ time: number } | null>(null);
-  const [canFullscreen, setCanFullscreen] = useState(false);
+  const [sound, setSound] = useState(savedSound);
+  const [hover, setHover] = useState<number | null>(null);
 
   const command = useCallback(
     async (type: 'play' | 'pause' | 'seek', position: number) => {
@@ -140,27 +147,28 @@ export function Theater({ media, playback, nextKey, serverNow, send, onProblem }
       align(false);
       const duration = p.duration();
       const room = latest.current;
-      setView((v) => ({
+      const next = {
         // While paused, show the room's position: a cued YouTube video reports 0.
-        time: dragging.current ? v.time : room.playing ? p.time() : room.position,
+        time: room.playing ? p.time() : room.position,
         duration,
         ended: p.hasEnded() || (duration > 0 && expectedPosition(room, serverNow()) >= duration),
         // Stricter, as it moves everyone on: during an advert YouTube may report the advert's length.
         finished: room.playing && p.hasEnded() && expectedPosition(room, serverNow()) >= duration - 2,
-      }));
+      };
+      setView((v) => {
+        // The handle stays where the viewer put it until the room has caught up.
+        const time = dragging.current || sending.current > 0 ? v.time : next.time;
+        const same = v.time === time && v.duration === duration && v.ended === next.ended && v.finished === next.finished;
+        return same ? v : { ...next, time }; // nothing to redraw while paused
+      });
     }, TICK_MS);
     return () => clearInterval(timer);
   }, [align, serverNow]);
 
   useEffect(() => {
-    setCanFullscreen(document.fullscreenEnabled === true);
-    const saved = Number(localStorage.getItem('volume') ?? 1);
-    if (saved >= 0 && saved <= 1) setSound({ volume: saved, muted: false });
-  }, []);
-
-  useEffect(() => {
     player.current?.setVolume(sound.volume, sound.muted);
     localStorage.setItem('volume', String(sound.volume));
+    sessionStorage.setItem('muted', String(sound.muted));
   }, [sound, ready]);
 
   // React's onChange fires on every step of a drag; the native event fires once, on release.
@@ -199,12 +207,14 @@ export function Theater({ media, playback, nextKey, serverNow, send, onProblem }
 
   const playing = playback.playing && !view.ended;
   const toggle = useCallback(() => {
-    const now = player.current?.time() ?? 0;
     if (playing) {
+      const room = latest.current;
+      // Just before a queued video starts, its player does not know the position yet.
+      const now = serverNow() < room.updatedAt ? room.position : (player.current?.time() ?? 0);
       player.current?.pause(now, PAUSE_SLACK); // stop here at once instead of waiting for the server
       void command('pause', now);
     } else void command('play', view.ended ? 0 : latest.current.position);
-  }, [playing, view.ended, command]);
+  }, [playing, view.ended, command, serverNow]);
   const skip = useCallback(
     (by: number) => {
       const at = expectedPosition(latest.current, serverNow()) + by;
@@ -228,19 +238,18 @@ export function Theater({ media, playback, nextKey, serverNow, send, onProblem }
   }, [toggle, skip]);
 
   const length = view.duration;
-  const progress = view.duration ? Math.min(view.time / view.duration, 1) : 0;
-  const shown = hover ? hover.time / view.duration : progress;
   const chapters = (media.chapters ?? []).filter((c) => !length || c.start < length);
   // The line is drawn in pieces, one per section, or as a single piece.
   const pieces = (chapters.length ? chapters : [{ start: 0, title: '' }]).map((c, i) => ({
     start: c.start,
     end: chapters[i + 1]?.start ?? (length || 1),
   }));
-  const at = hover ? hover.time : -1;
+  const isHovered = (p: { start: number; end: number }) => hover !== null && hover >= p.start && hover < p.end;
+  const share = (seconds: number) => (length ? (seconds / length) * 100 : 0);
   const sectionAt = (time: number) => chapters.findLast((c) => c.start <= time)?.title;
 
   return (
-    <div className="stage" ref={stage}>
+    <>
       <div className="screen" ref={mount} />
       {blocked && (
         <div className="blocked">
@@ -262,10 +271,10 @@ export function Theater({ media, playback, nextKey, serverNow, send, onProblem }
             {pieces.map((p) => (
               <span
                 key={p.start}
-                className={at >= p.start && at < p.end ? 'piece active' : 'piece'}
-                style={{ left: `${(p.start / (length || 1)) * 100}%`, width: `calc(${((p.end - p.start) / (length || 1)) * 100}% - ${p.end < length ? 2 : 0}px)` }}
+                className={isHovered(p) ? 'piece active' : 'piece'}
+                style={{ left: `${share(p.start)}%`, width: length ? `calc(${share(p.end - p.start)}% - ${p.end < length ? 2 : 0}px)` : '100%' }}
               >
-                <i style={{ width: `${Math.min(Math.max((view.time - p.start) / (p.end - p.start), 0), 1) * (length ? 100 : 0)}%` }} />
+                <i style={{ width: `${length ? Math.min(Math.max((view.time - p.start) / (p.end - p.start), 0), 1) * 100 : 0}%` }} />
               </span>
             ))}
           </div>
@@ -284,7 +293,7 @@ export function Theater({ media, playback, nextKey, serverNow, send, onProblem }
               if (!view.duration) return;
               const box = e.currentTarget.getBoundingClientRect();
               const x = Math.min(Math.max(e.clientX - box.left, THUMB_PX / 2), box.width - THUMB_PX / 2);
-              setHover({ time: ((x - THUMB_PX / 2) / (box.width - THUMB_PX)) * view.duration });
+              setHover(((x - THUMB_PX / 2) / (box.width - THUMB_PX)) * view.duration);
             }}
             onPointerLeave={() => setHover(null)}
             onPointerUp={(e) => e.pointerType !== 'mouse' && setHover(null)}
@@ -296,11 +305,15 @@ export function Theater({ media, playback, nextKey, serverNow, send, onProblem }
               preview(time);
             }}
           />
-          {hover && kind === 'file' && <FramePreview src={src} time={hover.time} at={hover.time / view.duration} />}
-          {hover && (
-            <span className="time-label" style={{ left: along(shown), transform: `translateX(${-shown * 100}%)` }} aria-hidden="true">
-              {formatTime(hover.time)}
-              {sectionAt(hover.time) && <b>{sectionAt(hover.time)}</b>}
+          {hover !== null && kind === 'file' && <FramePreview src={src} time={hover} at={hover / view.duration} />}
+          {hover !== null && (
+            <span
+              className="time-label"
+              style={{ left: along(hover / length), transform: `translateX(${(-hover / length) * 100}%)` }}
+              aria-hidden="true"
+            >
+              {formatTime(hover)}
+              {sectionAt(hover) && <b>{sectionAt(hover)}</b>}
             </span>
           )}
         </div>
@@ -339,7 +352,7 @@ export function Theater({ media, playback, nextKey, serverNow, send, onProblem }
             onChange={(e) => setSound({ volume: Number(e.target.value), muted: false })}
           />
         </div>
-        {canFullscreen && (
+        {document.fullscreenEnabled && (
           <button
             className="icon-button"
             aria-label="Full screen"
@@ -351,6 +364,6 @@ export function Theater({ media, playback, nextKey, serverNow, send, onProblem }
           </button>
         )}
       </div>
-    </div>
+    </>
   );
 }

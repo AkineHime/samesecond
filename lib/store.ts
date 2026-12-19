@@ -7,6 +7,7 @@ export const QUEUE_MAX = 50;
 const MEMBER_STALE_MS = 50_000;
 
 export interface Store {
+  state(room: string): Promise<RoomState>;
   snapshot(room: string): Promise<{ state: RoomState; chat: ChatMessage[]; members: Member[] }>;
   setPlayback(room: string, playback: Playback, media?: Media): Promise<RoomState>;
   enqueue(room: string, item: FullQueued): Promise<RoomState>;
@@ -25,7 +26,7 @@ export interface Store {
   hits(key: string): Promise<number>;
 }
 
-export type FullQueued = Queued & Pick<Media, 'chapters'>;
+type FullQueued = Queued & Pick<Media, 'chapters'>;
 
 /** Sections stay on the server until the video plays: the state goes to everyone on every click. */
 const brief = ({ chapters: _, ...item }: FullQueued): Queued => item;
@@ -70,14 +71,21 @@ class RedisStore implements Store {
     };
   }
 
-  async snapshot(room: string) {
-    const [h, queue, chat, members] = await Promise.all([
+  async state(room: string) {
+    const [h, queue] = await Promise.all([
       this.db.hgetall(this.key(room, 'state')),
       this.db.lrange(this.key(room, 'queue'), 0, -1),
+    ]);
+    return this.toState(h, queue);
+  }
+
+  async snapshot(room: string) {
+    const [state, chat, members] = await Promise.all([
+      this.state(room),
       this.db.lrange(this.key(room, 'chat'), 0, -1),
       this.members(room),
     ]);
-    return { state: this.toState(h, queue), chat: chat.map((c) => JSON.parse(c) as ChatMessage), members };
+    return { state, chat: chat.map((c) => JSON.parse(c) as ChatMessage), members };
   }
 
   async setPlayback(room: string, playback: Playback, media?: Media) {
@@ -181,6 +189,9 @@ class MemoryStore implements Store {
     };
     this.rooms.set(id, r);
     return r;
+  }
+  async state(id: string) {
+    return this.room(id).state;
   }
   async snapshot(id: string) {
     const r = this.room(id);

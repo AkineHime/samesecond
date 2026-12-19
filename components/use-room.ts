@@ -2,7 +2,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChatMessage, Member, RoomEvent, RoomState } from '@/lib/types';
 
-export type Me = { id: string; name: string };
+/** Resolves to an error message for the user, or null when it worked. */
+export type Send = (command: Record<string, unknown>) => Promise<string | null>;
 
 const EMPTY: RoomState = { rev: -1, media: null, playback: null, queue: [] };
 
@@ -19,7 +20,7 @@ async function measureClock(): Promise<number> {
   return best.offset;
 }
 
-export function useRoom(roomId: string, me: Me) {
+export function useRoom(roomId: string, me: Member) {
   const [state, setState] = useState<RoomState>(EMPTY);
   const [chat, setChat] = useState<ChatMessage[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
@@ -76,9 +77,8 @@ export function useRoom(roomId: string, me: Me) {
     };
   }, [roomId, me.id, me.name, ingest]);
 
-  /** Sends a command. Resolves to an error message, or null when it worked. */
-  const send = useCallback(
-    async (command: Record<string, unknown>): Promise<string | null> => {
+  const send = useCallback<Send>(
+    async (command) => {
       try {
         const res = await fetch(`/api/rooms/${roomId}`, {
           method: 'POST',

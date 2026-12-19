@@ -10,8 +10,8 @@
   --accent: #1d6b2c; /* the hill */
   --sun: #ffe25a;
   --sun-hover: #ffd92e;
-  --radius: 14px;
   --gap: 12px;
+  --photo-soft: url('/hills-soft.avif'); /* the photograph, already blurred */
 }
 * {
   box-sizing: border-box;
@@ -44,24 +44,36 @@ body::before {
   body::before {
     background-image: url('/hills-phone.avif');
   }
+  :root {
+    --photo-soft: url('/hills-phone-soft.avif');
+  }
 }
 .side,
 .topbar,
 .room > main,
 .panel,
 .glass {
-  background: var(--glass);
+  /* Blurred in advance, not by backdrop-filter: next to a playing video, the live blur is redrawn in
+     patches and their seams flash as white lines. The first layer is a plain tint. */
+  background:
+    linear-gradient(var(--glass), var(--glass)),
+    var(--photo-soft) center / cover no-repeat fixed;
   border: 1px solid var(--edge);
   border-radius: 24px;
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.65),
     0 10px 36px rgb(9 38 60 / 0.18);
-  -webkit-backdrop-filter: blur(22px) saturate(2);
-  backdrop-filter: blur(22px) saturate(2);
 }
-@supports not (backdrop-filter: blur(1px)) {
-  :root {
-    --glass: rgb(240 246 244 / 0.92);
+/* iPhones and iPads cannot pin a background to the screen, so they keep the live blur. */
+@supports (-webkit-touch-callout: none) {
+  .side,
+  .topbar,
+  .room > main,
+  .panel,
+  .glass {
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(22px) saturate(2);
+    backdrop-filter: blur(22px) saturate(2);
   }
 }
 @media (prefers-reduced-transparency: reduce) {
@@ -126,7 +138,7 @@ button:disabled {
 }
 button.primary {
   background: var(--sun);
-  color: var(--ink);
+  color: #0d1f2a; /* stays dark in full screen, where --ink is white */
   font-weight: 500;
 }
 button.primary:hover:not(:disabled) {
@@ -135,9 +147,6 @@ button.primary:hover:not(:disabled) {
 button.outline {
   border-color: var(--edge);
   font-weight: 500;
-}
-button.outline:hover {
-  background: var(--clear-hover);
 }
 .icon-button,
 .skip {
@@ -312,7 +321,6 @@ input[type='range']::-moz-range-thumb {
   color: var(--accent);
 }
 .side-link:hover {
-  color: #fff;
   text-decoration: underline;
 }
 .people {
@@ -451,7 +459,6 @@ summary::-webkit-details-marker {
   width: 100%;
   display: flex;
   flex-direction: column;
-  border-radius: 0;
 }
 .stage:fullscreen .screen {
   flex: 1;
@@ -694,7 +701,7 @@ time {
 }
 .chat .row {
   background: var(--clear);
-  border-radius: var(--radius);
+  border-radius: 14px;
 }
 .chat .row input {
   border-color: transparent;
