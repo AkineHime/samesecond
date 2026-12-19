@@ -598,15 +598,12 @@ summary::-webkit-details-marker {
   transition: opacity 0.2s;
   filter: drop-shadow(0 0 3px rgb(0 0 0 / 0.75)); /* readable on bright pictures without a bar behind */
 }
-/* YouTube shows its own share button and logo in the bottom corners on pause: stay clear of them. */
+/* YouTube has a row of its own buttons along the bottom on pause: stay above it, and let clicks through to it. */
 .stage:fullscreen:has(iframe) .controls {
-  inset-inline: 160px;
+  padding-bottom: 76px;
 }
-@media (max-width: 700px) {
-  .stage:fullscreen:has(iframe) .controls {
-    inset-inline: 0;
-    padding-bottom: 64px;
-  }
+.stage:fullscreen:has(iframe) .controls[data-awake] {
+  clip-path: inset(0 0 72px);
 }
 .stage:fullscreen .controls:is([data-awake], :active, :has(:focus-visible)) {
   opacity: 1;

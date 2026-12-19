@@ -16,7 +16,7 @@ const NUDGE_GAP = 0.15; // below this nobody can tell
 const PAUSE_SLACK = 1.5; // a pause reaches friends a moment late; that is not worth a black flash
 const ROGUE_MS = 1500; // how long our player may run in a paused room before we stop it
 const PREVIEW_MS = 300; // how often the picture follows the handle during a drag
-const REST_MS = 3000; // in full screen the controls leave after the mouse has been still this long
+const REST_MS = 2000; // in full screen the controls leave this long after the mouse last moved over them
 const JUMP_COOLDOWN_MS = 4000; // gives a slow connection time to buffer between jumps
 
 /** Volume is remembered between visits, mute only until the tab closes. */
@@ -241,14 +241,11 @@ export function Theater({ media, playback, nextKey, stage, serverNow, send, onPr
   }, [toggle, skip]);
 
   // Full screen only (see the stylesheet). Not `:hover`: the page may never hear that the mouse went on to YouTube's frame.
-  const sleep = () => {
-    clearTimeout(rest.current);
-    delete controls.current?.dataset.awake;
-  };
   const wake = () => {
+    const { dataset } = controls.current!;
+    dataset.awake = '';
     clearTimeout(rest.current);
-    controls.current!.dataset.awake = '';
-    rest.current = setTimeout(sleep, REST_MS);
+    rest.current = setTimeout(() => delete dataset.awake, REST_MS);
   };
 
   const length = view.duration;
@@ -283,7 +280,6 @@ export function Theater({ media, playback, nextKey, stage, serverNow, send, onPr
         className="controls"
         ref={controls}
         onPointerMove={(e) => e.pointerType === 'mouse' && wake()}
-        onPointerLeave={sleep}
         onClick={wake}
       >
         <div className="timeline">
