@@ -16,6 +16,7 @@ const NUDGE_GAP = 0.15; // below this nobody can tell
 const PAUSE_SLACK = 1.5; // a pause reaches friends a moment late; that is not worth a black flash
 const ROGUE_MS = 1500; // how long our player may run in a paused room before we stop it
 const PREVIEW_MS = 300; // how often the picture follows the handle during a drag
+const REST_MS = 3000; // in full screen the controls leave after the mouse has been still this long
 const JUMP_COOLDOWN_MS = 4000; // gives a slow connection time to buffer between jumps
 
 /** Volume is remembered between visits, mute only until the tab closes. */
@@ -49,6 +50,8 @@ export function Theater({ media, playback, nextKey, stage, serverNow, send, onPr
   const lastPreview = useRef(0);
   const sending = useRef(0); // commands on their way to the server
   const rogueSince = useRef(0);
+  const controls = useRef<HTMLDivElement>(null);
+  const rest = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const [ready, setReady] = useState(false);
   const [blocked, setBlocked] = useState(false);
@@ -237,6 +240,17 @@ export function Theater({ media, playback, nextKey, stage, serverNow, send, onPr
     return () => window.removeEventListener('keydown', onKey);
   }, [toggle, skip]);
 
+  // Full screen only (see the stylesheet). Not `:hover`: the page may never hear that the mouse went on to YouTube's frame.
+  const sleep = () => {
+    clearTimeout(rest.current);
+    delete controls.current?.dataset.awake;
+  };
+  const wake = () => {
+    clearTimeout(rest.current);
+    controls.current!.dataset.awake = '';
+    rest.current = setTimeout(sleep, REST_MS);
+  };
+
   const length = view.duration;
   const chapters = (media.chapters ?? []).filter((c) => !length || c.start < length);
   // The line is drawn in pieces, one per section, or as a single piece.
@@ -265,7 +279,13 @@ export function Theater({ media, playback, nextKey, stage, serverNow, send, onPr
           </button>
         </div>
       )}
-      <div className="controls">
+      <div
+        className="controls"
+        ref={controls}
+        onPointerMove={(e) => e.pointerType === 'mouse' && wake()}
+        onPointerLeave={sleep}
+        onClick={wake}
+      >
         <div className="timeline">
           <div className="line" aria-hidden="true">
             {pieces.map((p) => (
@@ -356,9 +376,10 @@ export function Theater({ media, playback, nextKey, stage, serverNow, send, onPr
           <button
             className="icon-button"
             aria-label="Full screen"
-            onClick={() =>
-              document.fullscreenElement ? document.exitFullscreen() : stage.current?.requestFullscreen()
-            }
+            onClick={(e) => {
+              if (e.detail) e.currentTarget.blur(); // after a mouse click, the space bar should pause, not press this again
+              void (document.fullscreenElement ? document.exitFullscreen() : stage.current?.requestFullscreen());
+            }}
           >
             <Icon name="fullscreen" />
           </button>

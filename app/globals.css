@@ -587,7 +587,37 @@ summary::-webkit-details-marker {
   flex-wrap: wrap;
   align-items: center;
   gap: 0 4px;
-  padding-top: 18px; /* room for the time above the line: nothing may cover YouTube's player */
+  padding-top: 18px; /* room for the time above the line, so it does not cover the video */
+}
+/* Full screen: the video has the whole screen. The controls lie on it, unseen until the mouse comes down to them. */
+.stage:fullscreen .controls {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 64px 24px 14px;
+  opacity: 0;
+  transition: opacity 0.2s;
+  filter: drop-shadow(0 0 3px rgb(0 0 0 / 0.75)); /* readable on bright pictures without a bar behind */
+}
+/* YouTube shows its own share button and logo in the bottom corners on pause: stay clear of them. */
+.stage:fullscreen:has(iframe) .controls {
+  inset-inline: 160px;
+}
+@media (max-width: 700px) {
+  .stage:fullscreen:has(iframe) .controls {
+    inset-inline: 0;
+    padding-bottom: 64px;
+  }
+}
+.stage:fullscreen .controls:is([data-awake], :active, :has(:focus-visible)) {
+  opacity: 1;
+}
+.stage:fullscreen .controls:not([data-awake], :active) > * {
+  pointer-events: none; /* a first tap on a touch screen shows the controls and presses nothing */
+}
+.stage:fullscreen .blocked {
+  position: relative;
+  z-index: 1;
+  padding: 16px 24px;
 }
 /* The timeline has a row to itself: sections need the width */
 .timeline {
