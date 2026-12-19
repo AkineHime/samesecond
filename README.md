@@ -1,6 +1,19 @@
 # Samesecond
 
-Open a room, share the link, and watch the same video at the same moment. Anyone in the room can play, pause, skip and chat.
+Watch a video with friends at exactly the same moment. Open a room, share the link, and anyone in it can play, pause, skip and chat.
+
+**Live:** https://watch-party-henna.vercel.app
+
+It plays YouTube links, direct `.mp4` and `.webm` links, Google Drive videos and uploads.
+
+## How it works
+
+Each room has one record: which video, playing or paused, and the position at a server time. Pressing a button updates that record, and Redis passes it to every open connection (server-sent events). Each browser works out where the video should be now and corrects itself. Vercel closes connections after five minutes; the browser reconnects and gets the full room again.
+
+- `lib/store.ts`: room storage (Redis, or memory in development)
+- `lib/players.ts`: YouTube and file players behind one interface
+- `components/theater.tsx`: the sync logic and controls
+- `app/api/`: room commands, live events, uploads, clean-up
 
 ## Run it on your computer
 
@@ -9,9 +22,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. Rooms are kept in memory, so no accounts are needed. Uploads and Drive links stay off until their keys are set.
-
-Live at https://watch-party-henna.vercel.app. Every push to `main` updates it.
+Open http://localhost:3000. Rooms are kept in memory, so no accounts are needed. Uploads and Drive links stay off until their keys are set. Run the tests with `npm test`.
 
 ## Put it online (Vercel)
 
@@ -50,16 +61,7 @@ The free plan includes 1 GB stored and **10 GB watched per month**. Every viewer
 - Hovering the timeline shows a picture for .mp4, Drive and uploaded videos. YouTube does not offer this to other sites; there, drag the handle to see the picture in the player. Friends only move when you let go.
 - YouTube live streams are not kept in sync.
 
-## How it works
-
-Each room has one record: which video, playing or paused, and the position at a server time. Pressing a button updates that record, and Redis passes it to every open connection (server-sent events). Each browser works out where the video should be now and corrects itself. Vercel closes connections after five minutes; the browser reconnects and gets the full room again.
-
-- `lib/store.ts`: room storage (Redis, or memory in development)
-- `lib/players.ts`: YouTube and file players behind one interface
-- `components/theater.tsx`: the sync logic and controls
-- `app/api/`: room commands, live events, uploads, clean-up
-
-Run the tests with `npm test`.
+## Credits
 
 The landscape is original and drawn by `scripts/hills.mjs`. The logo's letters come from Bungee (SIL Open Font License).
 
