@@ -11,6 +11,8 @@ npm run dev
 
 Open http://localhost:3000. Rooms are kept in memory, so no accounts are needed. Uploads and Drive links stay off until their keys are set.
 
+Live at https://watch-party-henna.vercel.app. Every push to `main` updates it.
+
 ## Put it online (Vercel)
 
 1. Put this folder in a GitHub repository and import it at vercel.com/new. (Or run `npx vercel` here.)
