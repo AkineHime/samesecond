@@ -1,38 +1,51 @@
 :root {
-  color-scheme: light;
-  --ink: #0d1f2a;
-  --muted: #22363f;
-  --glass: rgb(255 255 255 / 0.44); /* panes */
-  --clear: rgb(255 255 255 / 0.42); /* things you press or type in, on a pane */
-  --clear-hover: rgb(255 255 255 / 0.72);
-  --edge: rgb(255 255 255 / 0.6);
-  --track: rgb(13 31 42 / 0.24);
-  --accent: #1d6b2c; /* the hill */
-  --sun: #ffe25a;
-  --sun-hover: #ffd92e;
+  color-scheme: dark;
+  /* Three colours from the photograph, and one that is nowhere in it */
+  --cloud: #fbf7ec;
+  --sky: #2a7fc4;
+  --hill: #16301f;
+  --accent: #d92d1a;
+  --ink: var(--cloud);
+  --muted: rgb(251 247 236 / 0.88);
+  --pane: rgb(22 48 31 / 0.78); /* panes where the glass cannot be drawn */
+  --clear: rgb(12 30 20 / 0.36); /* things you press or type in, on a pane */
+  --clear-hover: rgb(12 30 20 / 0.6);
+  --track: rgb(251 247 236 / 0.36);
   --gap: 12px;
-  --photo-soft: url('/hills-soft.avif'); /* the photograph, already blurred */
 }
 * {
   box-sizing: border-box;
   margin: 0;
 }
 html {
-  background: #2a7fc4;
+  background: var(--sky);
 }
 body {
+  position: relative;
   min-height: 100dvh;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   color: var(--ink);
   font: 400 15px/1.5 var(--font), system-ui, sans-serif;
+  letter-spacing: 0.01em;
 }
-/* The photograph everything floats over */
+/* The photograph with the glass on it, drawn by components/glass.tsx */
+.backdrop {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: -1;
+  width: 100%;
+  visibility: hidden;
+}
+[data-glass] .backdrop {
+  visibility: visible;
+}
+/* The photograph alone, until then */
 body::before {
   content: '';
   position: fixed;
   inset: 0;
-  z-index: -1;
+  z-index: -2;
   background: url('/hills-1920.avif') center / cover no-repeat;
 }
 @media (min-width: 1921px), (min-width: 1000px) and (min-resolution: 1.5dppx) {
@@ -44,41 +57,21 @@ body::before {
   body::before {
     background-image: url('/hills-phone.avif');
   }
-  :root {
-    --photo-soft: url('/hills-phone-soft.avif');
-  }
 }
 .side,
 .topbar,
 .room > main,
 .panel,
 .glass {
-  /* Blurred in advance, not by backdrop-filter: next to a playing video, the live blur is redrawn in
-     patches and their seams flash as white lines. The first layer is a plain tint. */
-  background:
-    linear-gradient(var(--glass), var(--glass)),
-    var(--photo-soft) center / cover no-repeat fixed;
-  border: 1px solid var(--edge);
-  border-radius: 24px;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.65),
-    0 10px 36px rgb(9 38 60 / 0.18);
+  background: var(--pane);
+  border-radius: 28px;
 }
-/* iPhones and iPads cannot pin a background to the screen, so they keep the live blur. */
-@supports (-webkit-touch-callout: none) {
-  .side,
-  .topbar,
-  .room > main,
-  .panel,
-  .glass {
-    background: var(--glass);
-    -webkit-backdrop-filter: blur(22px) saturate(2);
-    backdrop-filter: blur(22px) saturate(2);
-  }
+[data-glass] :is(.side, .topbar, .room > main, .panel, .glass) {
+  background: none;
 }
 @media (prefers-reduced-transparency: reduce) {
-  :root {
-    --glass: #eef4f1;
+  :is(.side, .topbar, .room > main, .panel, .glass) {
+    background: var(--hill) !important;
   }
 }
 h1,
@@ -88,7 +81,8 @@ h2 {
   overflow-wrap: anywhere;
 }
 h1 {
-  font-size: 18px;
+  font-size: 21px;
+  letter-spacing: -0.025em;
 }
 h2 {
   font-size: 13px;
@@ -137,15 +131,14 @@ button:disabled {
   cursor: default;
 }
 button.primary {
-  background: var(--sun);
-  color: #0d1f2a; /* stays dark in full screen, where --ink is white */
+  background: var(--accent);
   font-weight: 500;
 }
 button.primary:hover:not(:disabled) {
-  background: var(--sun-hover);
+  background: #b92212;
 }
 button.outline {
-  border-color: var(--edge);
+  border-color: rgb(251 247 236 / 0.4);
   font-weight: 500;
 }
 .icon-button,
@@ -160,8 +153,8 @@ input:not([type='range']) {
   flex: 1 1 160px;
   min-width: 0;
   padding: 0 14px;
-  border: 1px solid rgb(13 31 42 / 0.45);
-  background: none;
+  border: 1px solid rgb(251 247 236 / 0.5);
+  background: var(--clear);
 }
 input[type='file'] {
   padding: 9px;
@@ -194,7 +187,7 @@ time {
   width: fit-content;
   padding: 6px 12px;
   border-radius: 10px;
-  background: rgb(255 255 255 / 0.85);
+  background: var(--cloud);
   color: #9c1420;
 }
 progress {
@@ -240,33 +233,147 @@ input[type='range']::-moz-range-thumb {
 }
 
 .brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: fit-content;
+  display: block;
+  width: 100%;
   color: inherit;
-  text-decoration: none;
-  font-weight: 700;
-  font-size: 17px;
 }
-.brand svg {
-  width: 28px;
-  height: 28px;
+/* The name, and the two who sit on it */
+.duo {
+  display: block;
+  width: min(260px, 60%);
+  margin: 0 auto 14px;
+}
+.logo {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.sun {
+  fill: var(--accent);
+}
+.iris {
+  transform: translate(var(--look-x, 0), var(--look-y, 0));
+  transition: transform 0.12s ease-out;
+}
+.eyes-open {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blink 5s infinite; /* both at the same second */
+}
+.eyes-shut,
+[data-mood='asleep'] .eyes-open {
+  display: none;
+}
+[data-mood='asleep'] .eyes-shut {
+  display: inline;
+}
+.chibi {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.flame,
+.tail,
+.card {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.flame {
+  transition: scale 0.4s;
+  animation: flicker 0.9s ease-in-out infinite alternate;
+}
+.tail {
+  transform-origin: 0 100%;
+  animation: sway 1.6s ease-in-out infinite alternate;
+}
+.card {
+  animation: sway 2.2s ease-in-out infinite alternate;
+}
+[data-mood='watching'] .chibi {
+  animation: bob 1s ease-in-out infinite alternate;
+}
+[data-mood='asleep'] .chibi {
+  animation: bob 2.6s ease-in-out infinite alternate;
+}
+[data-mood='asleep'] .flame {
+  scale: 0.5;
+}
+[data-mood='asleep'] :is(.tail, .card) {
+  animation: none;
+}
+.brand:hover .chibi {
+  animation: hop 0.45s ease-out infinite alternate;
+}
+@keyframes blink {
+  0%,
+  94%,
+  100% {
+    transform: none;
+  }
+  97% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes flicker {
+  from {
+    transform: scale(0.92, 0.9) skewX(-4deg);
+  }
+  to {
+    transform: scale(1.04, 1.14) skewX(5deg);
+  }
+}
+@keyframes sway {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: rotate(9deg);
+  }
+}
+@keyframes bob {
+  from {
+    transform: none;
+  }
+  to {
+    transform: scale(1.02, 0.965);
+  }
+}
+@keyframes hop {
+  to {
+    transform: translateY(-9px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.logo, .duo) * {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 .center {
-  width: min(100% - 32px, 1080px);
+  width: min(100% - 32px, 1376px);
   margin: 0 auto;
-  padding: 28px 0 40px;
+  padding: 28px 0 clamp(28px, 7vh, 72px);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: space-between;
-  gap: 32px;
+  justify-items: center;
+  gap: 28px;
+}
+.center .brand {
+  width: clamp(210px, 22vw, 290px);
+  justify-self: start;
 }
 .center h1 {
-  font-size: clamp(44px, 9vw, 112px);
-  line-height: 1;
-  letter-spacing: -0.045em;
-  text-wrap: balance;
+  font-size: clamp(54px, 8.2vw, 104px);
+  line-height: 1.02;
+  letter-spacing: -0.055em;
+  font-weight: 400;
+  text-align: center;
+  margin-bottom: clamp(0px, 9vh, 80px);
+  color: #0f3a24; /* the hill in shade */
+}
+.center h1 span {
+  display: block;
+  color: #2c6448;
 }
 .center .glass {
   width: min(100%, 560px);
@@ -276,8 +383,7 @@ input[type='range']::-moz-range-thumb {
   font-size: 16px;
 }
 .center .intro {
-  display: grid;
-  gap: clamp(36px, 8vh, 88px);
+  display: contents;
 }
 .center form {
   margin-top: 14px;
@@ -298,7 +404,7 @@ input[type='range']::-moz-range-thumb {
   display: grid;
   grid-template:
     'side top top' auto
-    'side main panel' minmax(0, 1fr) / 216px minmax(0, 1fr) clamp(290px, 25%, 380px);
+    'side main panel' minmax(0, 1fr) / 224px minmax(0, 1fr) clamp(290px, 25%, 380px);
 }
 .side {
   grid-area: side;
@@ -317,9 +423,6 @@ input[type='range']::-moz-range-thumb {
   color: inherit;
   text-decoration: none;
 }
-.side-link .icon {
-  color: var(--accent);
-}
 .side-link:hover {
   text-decoration: underline;
 }
@@ -327,7 +430,7 @@ input[type='range']::-moz-range-thumb {
   min-height: 0;
   overflow-y: auto;
   padding-top: 20px;
-  border-top: 1px solid rgb(13 31 42 / 0.14);
+  border-top: 1px solid rgb(251 247 236 / 0.22);
 }
 .people ul {
   margin-top: 14px;
@@ -378,10 +481,8 @@ input[type='range']::-moz-range-thumb {
 }
 .linkbar input:not([type='range']) {
   border-color: transparent;
+  background: none;
   padding: 0;
-}
-.linkbar:focus-within .icon {
-  color: var(--accent);
 }
 details {
   position: relative;
@@ -403,15 +504,15 @@ summary::-webkit-details-marker {
   width: min(440px, calc(100vw - 64px));
   padding: 18px;
   border-radius: 18px;
-  background: rgb(246 250 249 / 0.96);
-  box-shadow: 0 16px 40px rgb(9 38 60 / 0.3);
+  background: var(--hill);
+  box-shadow: 0 16px 40px rgb(6 18 11 / 0.45);
 }
 .popover .row {
   flex-wrap: wrap;
   margin-top: 12px;
 }
 .popover button {
-  background: var(--sun);
+  background: var(--accent);
 }
 
 .room > main {
@@ -448,14 +549,9 @@ summary::-webkit-details-marker {
   color: var(--muted);
 }
 .stage:fullscreen {
-  --ink: #fff;
-  --muted: #c9d3d8;
-  --clear: rgb(255 255 255 / 0.12);
-  --clear-hover: rgb(255 255 255 / 0.22);
-  --track: rgb(255 255 255 / 0.3);
-  --accent: var(--sun);
-  background: #0a1418;
-  color: var(--ink);
+  --clear: rgb(251 247 236 / 0.12);
+  --clear-hover: rgb(251 247 236 / 0.22);
+  background: #0a140e;
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -604,8 +700,8 @@ input.seek::-moz-range-track {
   color: var(--muted);
 }
 .tabs button[aria-pressed='true'] {
-  background: var(--clear);
-  color: var(--ink);
+  background: var(--cloud);
+  color: var(--hill);
   font-weight: 500;
 }
 .list {
@@ -705,9 +801,7 @@ time {
 }
 .chat .row input {
   border-color: transparent;
-}
-.chat .row .icon {
-  color: var(--accent);
+  background: none;
 }
 
 @media (max-width: 1100px) {
@@ -730,6 +824,9 @@ time {
     grid-template-columns: 1fr auto;
     align-items: center;
     gap: 8px;
+  }
+  .brand {
+    width: 150px;
   }
   .side-link {
     margin: 0;
@@ -769,7 +866,14 @@ time {
     order: 1;
     flex-basis: 100%;
   }
+  .controls {
+    gap: 0;
+  }
+  .controls :is(.icon-button, .skip) {
+    min-width: 36px;
+  }
   .controls .duration {
+    padding: 0 4px;
     margin-right: auto;
   }
   .now {

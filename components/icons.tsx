@@ -1,3 +1,5 @@
+import { Logo, type Mood } from './logo';
+
 const PATHS = {
   play: <path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none" />,
   pause: <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" stroke="none" />,
@@ -30,14 +32,10 @@ export function Icon({ name }: { name: keyof typeof PATHS }) {
   );
 }
 
-export function Brand() {
+export function Brand({ mood = 'awake' }: { mood?: Mood }) {
   return (
     <a className="brand" href="/">
-      <svg viewBox="0 0 32 32" aria-hidden="true">
-        <rect width="32" height="32" rx="9" fill="#1d6b2c" />
-        <path d="M7 9l8.5 7L7 23zM16.5 9l8.5 7-8.5 7z" fill="#ffe25a" />
-      </svg>
-      Samesecond
+      <Logo mood={mood} />
     </a>
   );
 }
@@ -47,7 +45,7 @@ export function Avatar({ id, name }: { id: string; name: string }) {
   let hue = 0;
   for (const c of id) hue = (hue * 31 + c.charCodeAt(0)) % 360;
   return (
-    <span className="avatar" style={{ background: `hsl(${hue} 45% 34%)` }} aria-hidden="true">
+    <span className="avatar" style={{ background: `hsl(${hue} 55% 32%)` }} aria-hidden="true">
       {[...name][0]?.toUpperCase()}
     </span>
   );

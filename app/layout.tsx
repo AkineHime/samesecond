@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from 'next';
-import { Figtree } from 'next/font/google';
+import { Inter_Tight } from 'next/font/google';
+import { Glass } from '@/components/glass';
 import './globals.css';
 
-const font = Figtree({ subsets: ['latin'], variable: '--font' });
+const font = Inter_Tight({ subsets: ['latin'], variable: '--font' });
 
 export const metadata: Metadata = {
   title: 'Samesecond: watch videos together',
@@ -13,7 +14,10 @@ export const viewport: Viewport = { themeColor: '#2a7fc4' };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={font.variable}>
-      <body>{children}</body>
+      <body>
+        <Glass />
+        {children}
+      </body>
     </html>
   );
 }

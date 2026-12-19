@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Member, Playback } from '@/lib/types';
 import { Avatar, Brand, Icon } from './icons';
+import { Duo } from './logo';
 import { Loader } from './loader';
 import { Panel } from './panel';
 import { Theater } from './theater';
@@ -19,7 +20,9 @@ export function RoomGate({ roomId }: { roomId: string }) {
     <main className="center">
       <div className="intro">
         <Brand />
-        <h1>Join the room</h1>
+        <h1>
+          Join <span>the room</span>
+        </h1>
       </div>
       <div className="glass">
         <p>Everyone here sees the same video at the same moment.</p>
@@ -81,7 +84,7 @@ function Room({ roomId, me }: { roomId: string; me: Member }) {
   return (
     <div className="room">
       <nav className="side" aria-label="Room">
-        <Brand />
+        <Brand mood={!playback ? 'awake' : playback.playing ? 'watching' : 'asleep'} />
         <a className="side-link" href="/">
           <Icon name="plus" />
           New room
@@ -107,6 +110,7 @@ function Room({ roomId, me }: { roomId: string; me: Member }) {
             />
           ) : (
             <div className="screen empty">
+              <Duo />
               <p>Paste a link above and it opens here for everyone.</p>
             </div>
           )}
