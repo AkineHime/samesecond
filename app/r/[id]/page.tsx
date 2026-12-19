@@ -12,8 +12,10 @@ export default async function RoomPage({ params }: { params: Promise<{ id: strin
   if (!storeReady()) {
     return (
       <main className="center">
-        <h1>Almost set up</h1>
-        <p className="glass">Rooms need a Redis database. Add one in the Vercel project under Storage, then redeploy.</p>
+        <div className="glass">
+          <h1>Almost set up</h1>
+          <p>Rooms need a Redis database. Add one in the Vercel project under Storage, then redeploy.</p>
+        </div>
       </main>
     );
   }

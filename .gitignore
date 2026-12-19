@@ -6,3 +6,5 @@ node_modules
 .taste-skill
 next-env.d.ts
 *.tsbuildinfo
+
+logo-ideas/

@@ -11,7 +11,6 @@ const PATHS = {
   fullscreen: <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />,
   link: <path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1" />,
   upload: <path d="M12 16V4.5M7 9l5-4.5L17 9M4.5 15v4.5h15V15" />,
-  plus: <path d="M12 5v14M5 12h14" />,
   send: <path d="M4.5 12 20 4.5 15 20l-3.5-6.5z" />,
 };
 
@@ -34,9 +33,9 @@ export function Icon({ name }: { name: keyof typeof PATHS }) {
 
 export function Brand({ mood = 'awake' }: { mood?: Mood }) {
   return (
-    <a className="brand" href="/">
+    <div className="brand">
       <Logo mood={mood} />
-    </a>
+    </div>
   );
 }
 

@@ -9,12 +9,15 @@ in vec2 at;
 void main() { gl_Position = vec4(at, 0, 1); }`;
 
 /**
- * Draws the photograph with clear, thick glass lying on it. The middle of a pane is see-through; light bends only in
+ * A landscape in two layers: clouds drift behind the hill, and their shadows cross it. Clear, thick glass lies on it. The middle of a pane is see-through; light bends only in
  * the rounded edge, a little differently per colour, as in real glass.
  */
 const FRAGMENT = `#version 300 es
 precision highp float;
-uniform sampler2D photo;
+uniform sampler2D hill; // see-through above the horizon
+uniform sampler2D sky;  // filled in behind the hill
+uniform float drift;    // how far the clouds have come, in widths of the photograph
+uniform float time;     // seconds, starting over every 600
 uniform vec2 size;      // of the canvas, in CSS pixels
 uniform float density;  // device pixels per CSS pixel
 uniform float aspect;   // of the photograph
@@ -25,7 +28,15 @@ out vec4 color;
 
 vec3 scene(vec2 p) {
   vec2 cover = size.x / size.y > aspect ? vec2(size.x, size.x / aspect) : vec2(size.y * aspect, size.y);
-  return texture(photo, (p - size * .5) / cover + .5).rgb;
+  vec2 uv = (p - size * .5) / cover + .5;
+  vec4 ground = texture(hill, uv);
+  vec2 air = vec2(uv.x - drift, uv.y);
+  vec2 turn = time * 6.28319 / 600. * vec2(7, 5);
+  vec3 above = texture(sky, air + .005 * vec2(sin(air.y * 11. + turn.x), sin(air.x * 9. + turn.y))).rgb;
+  above = mix(above, vec3(.75, .85, .94), .5 * smoothstep(.25, .75, uv.y)); // haze towards the horizon
+  float cloud = textureLod(sky, vec2(air.x, uv.y * .45), 6.).r; // clouds are the only red in the sky
+  ground.rgb *= 1.08 - .34 * smoothstep(.25, .8, cloud);
+  return mix(above, ground.rgb, ground.a);
 }
 float edge(vec2 p, vec2 half_, float r) {
   vec2 q = abs(p) - half_ + r;
@@ -37,7 +48,7 @@ vec3 smoke(vec3 c) {
   float y = dot(l, vec3(.2126, .7152, .0722));
   l *= mix(vec3(1), vec3(.62, 1.04, 1.5), smoothstep(.12, .6, y)); // clouds take on the sky, not a muddy grey
   y = dot(l, vec3(.2126, .7152, .0722));
-  l /= 1. + y / .165;
+  l /= 1. + y / .15;
   return pow(l, vec3(1. / 2.2));
 }
 void main() {
@@ -69,9 +80,12 @@ void main() {
   color = vec4(c * (1. - shade), 1);
 }`;
 
+const CLOUD_SPEED = 0.005; // photograph widths per second
+const FRAME_MS = 33;
+
 /**
- * The background of every page. It is drawn once and again only when the layout changes, so it costs nothing while a
- * video plays. Without WebGL the plain photograph and tinted panes from the stylesheet remain.
+ * The background of every page: the moving landscape, with the glass of every pane drawn into it. Without WebGL the
+ * plain photograph and tinted panes from the stylesheet remain; people who ask for less motion get a still picture.
  */
 export function Glass() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -96,30 +110,42 @@ export function Glass() {
     gl.enableVertexAttribArray(at);
     gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
     const uniform = (name: string) => gl.getUniformLocation(program, name);
-    const where = { size: uniform('size'), density: uniform('density'), aspect: uniform('aspect'), panes: uniform('panes'), radii: uniform('radii'), count: uniform('count') };
+    const where = { size: uniform('size'), density: uniform('density'), drift: uniform('drift'), time: uniform('time'), aspect: uniform('aspect'), panes: uniform('panes'), radii: uniform('radii'), count: uniform('count') };
 
     let stopped = false;
     let frame = 0;
-    let photo = ''; // the file wanted now
+    let photo = ''; // the size wanted now
+    const textures: (WebGLTexture | null)[] = [null, null];
     let ready = false;
     let drawn = '';
 
+    gl.uniform1i(uniform('hill'), 0);
+    gl.uniform1i(uniform('sky'), 1);
+
     const load = async (src: string) => {
       photo = src;
-      const image = new Image();
-      image.src = src;
+      const layers = ['hill', 'sky'].map((layer) => {
+        const image = new Image();
+        image.src = `/${layer}-${src}.avif`;
+        return image;
+      });
       try {
-        await image.decode();
+        await Promise.all(layers.map((image) => image.decode()));
       } catch {
         return;
       }
       if (stopped || photo !== src) return;
-      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
-      gl.generateMipmap(gl.TEXTURE_2D);
-      for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.MIRRORED_REPEAT);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-      gl.uniform1f(where.aspect, image.naturalWidth / image.naturalHeight);
+      layers.forEach((image, unit) => {
+        gl.activeTexture(gl.TEXTURE0 + unit);
+        gl.deleteTexture(textures[unit]);
+        gl.bindTexture(gl.TEXTURE_2D, (textures[unit] = gl.createTexture()));
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        // Mirrored, so the clouds can drift on for ever without a seam.
+        for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.MIRRORED_REPEAT);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      });
+      gl.uniform1f(where.aspect, layers[0].naturalWidth / layers[0].naturalHeight);
       ready = true;
       drawn = '';
       draw();
@@ -129,8 +155,8 @@ export function Glass() {
       if (stopped) return;
       const width = root.clientWidth;
       const height = Math.max(document.body.offsetHeight, root.clientHeight);
-      const density = Math.min(devicePixelRatio, 2, 4096 / Math.max(width, height));
-      const wanted = width < 700 && height > width ? '/hills-phone.avif' : width * density > 1920 ? '/hills-3840.avif' : '/hills-1920.avif';
+      const density = Math.min(devicePixelRatio, 1.5, 4096 / Math.max(width, height));
+      const wanted = width < 700 && height > width ? 'phone' : width * density > 1920 ? '3840' : '1920';
       if (wanted !== photo) void load(wanted);
       if (!ready) return;
       const found = [...document.querySelectorAll<HTMLElement>(PANES)].slice(0, MAX_PANES);
@@ -152,9 +178,26 @@ export function Glass() {
         gl.uniform4fv(where.panes, panes);
         gl.uniform1fv(where.radii, found.map((el) => parseFloat(getComputedStyle(el).borderTopLeftRadius)));
       }
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      paint();
       root.dataset.glass = 'clear';
     };
+
+    const paint = () => {
+      const seconds = Date.now() / 1000; // the same clouds at the same second for everyone
+      gl.uniform1f(where.drift, (seconds * CLOUD_SPEED) % 2);
+      gl.uniform1f(where.time, seconds % 600);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    let last = 0;
+    let tick = 0;
+    const animate = (now: number) => {
+      tick = requestAnimationFrame(animate); // the browser pauses this in hidden tabs
+      if (!drawn || stopped || still.matches || document.fullscreenElement || now - last < FRAME_MS - 4) return;
+      last = now;
+      paint();
+    };
+    tick = requestAnimationFrame(animate);
 
     const sizes = new ResizeObserver(() => draw());
     const watch = () => {
@@ -176,6 +219,7 @@ export function Glass() {
     return () => {
       lost();
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(tick);
       sizes.disconnect();
       changes.disconnect();
       window.removeEventListener('resize', draw);

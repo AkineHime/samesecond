@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter_Tight } from 'next/font/google';
+import { Berkshire_Swash, Plus_Jakarta_Sans } from 'next/font/google';
 import { Glass } from '@/components/glass';
 import './globals.css';
 
-const font = Inter_Tight({ subsets: ['latin'], variable: '--font' });
+const font = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font' });
+const display = Berkshire_Swash({ subsets: ['latin'], weight: '400', variable: '--font-display' });
 
 export const metadata: Metadata = {
   title: 'Samesecond: watch videos together',
@@ -13,7 +14,7 @@ export const viewport: Viewport = { themeColor: '#2a7fc4' };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={font.variable}>
+    <html lang="en" className={`${font.variable} ${display.variable}`}>
       <body>
         <Glass />
         {children}

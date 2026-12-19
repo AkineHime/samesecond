@@ -1,4 +1,5 @@
 'use client';
+import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import type { Member, Playback } from '@/lib/types';
 import { Avatar, Brand, Icon } from './icons';
@@ -18,13 +19,9 @@ export function RoomGate({ roomId }: { roomId: string }) {
   if (me) return <Room roomId={roomId} me={me} />;
   return (
     <main className="center">
-      <div className="intro">
-        <Brand />
-        <h1>
-          Join <span>the room</span>
-        </h1>
-      </div>
       <div className="glass">
+        <Brand />
+        <h1>Join the Room</h1>
         <p>Everyone here sees the same video at the same moment.</p>
         <form
           onSubmit={(e) => {
@@ -55,6 +52,7 @@ const VERBS: Record<Playback['action'], string> = {
 
 function Room({ roomId, me }: { roomId: string; me: Member }) {
   const { state, chat, members, connected, send, serverNow } = useRoom(roomId, me);
+  const router = useRouter();
   const [problem, setProblem] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [queued, setQueued] = useState(0); // goes up with each video this viewer adds
@@ -85,10 +83,10 @@ function Room({ roomId, me }: { roomId: string; me: Member }) {
     <div className="room">
       <nav className="side" aria-label="Room">
         <Brand mood={!playback ? 'awake' : playback.playing ? 'watching' : 'asleep'} />
-        <a className="side-link" href="/">
-          <Icon name="plus" />
-          New room
-        </a>
+        <button className="close-room" onClick={() => router.push('/')} title="Takes you back to the start. Your friends can keep watching.">
+          <Icon name="close" />
+          Close room
+        </button>
         <People members={members} me={me} />
       </nav>
       <header className="topbar">
