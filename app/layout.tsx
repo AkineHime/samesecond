@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   title: 'Samesecond: watch videos together',
   description: 'Open a room, share the link, and watch the same video at the same moment as your friends.',
 };
-export const viewport: Viewport = { themeColor: '#1260ad' };
+export const viewport: Viewport = { themeColor: '#4d4844' };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (

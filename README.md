@@ -63,6 +63,6 @@ The free plan includes 1 GB stored and **10 GB watched per month**. Every viewer
 
 ## Credits
 
-The landscape is original and drawn by `scripts/hills.mjs`. The logo's letters come from Bungee (SIL Open Font License).
+The landscape is a photo of Hikawa, Kumamoto, by [DeltaWorks](https://pixabay.com/photos/mountain-sunset-countryside-natural-8602437/) (Pixabay Content License), muted and cut into layers by `scripts/photo.mjs`. The logo's letters come from Bungee (SIL Open Font License).
 
 The two viewers in the logo are hand-drawn SVG fan art of Rin Okumura (Blue Exorcist) and Yumeko Jabami (Kakegurui). The characters belong to their creators; this site is not affiliated with them.

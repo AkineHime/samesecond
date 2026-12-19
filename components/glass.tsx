@@ -16,8 +16,8 @@ in vec2 at;
 void main() { gl_Position = vec4(at, 0, 1); }`;
 
 /**
- * A painted landscape in two layers: clouds drift behind the hills, their shadows cross the fields, and wind moves the
- * grass. Clear, thick glass lies on it. The middle of a pane is see-through; light bends only in the rounded edge, a
+ * A photo of a valley in two layers: clouds drift behind the mountains, and thin mist crosses the slopes in front.
+ * Clear, thick glass lies on it. The middle of a pane is see-through; light bends only in the rounded edge, a
  * little differently per colour, as in real glass. The scene is costly, so each pixel asks for it once wherever it can.
  */
 const FRAGMENT = `#version 300 es
@@ -36,27 +36,25 @@ out vec4 color;
 
 vec3 scene(vec2 p) {
   vec2 cover = size.x / size.y > aspect ? vec2(size.x, size.x / aspect) : vec2(size.y * aspect, size.y);
-  vec2 uv = (p - (size - cover) * vec2(.5, .2)) / cover; // wide windows lose grass before sky: the title needs it
-  float near = smoothstep(.72, 1., uv.y); // only the grass bends, and most at the front
-  float wind = sin(time * 1.2566 + uv.x * 9.) + .5 * sin(time * 2.0944 + uv.x * 23. + uv.y * 6.);
-  vec4 ground = texture(hill, uv + vec2(.0035 * near * wind, 0));
+  vec2 uv = (p - (size - cover) * vec2(.5, .2)) / cover; // wide windows lose fields before sky: the title needs it
+  vec4 ground = texture(hill, uv);
   vec2 air = vec2(uv.x - drift, uv.y);
   vec2 turn = time * 6.28319 / 600. * vec2(7, 5);
   vec3 above = texture(sky, air + .005 * vec2(sin(air.y * 11. + turn.x), sin(air.x * 9. + turn.y))).rgb;
-  float cloud = textureLod(sky, vec2(air.x, uv.y * .45), 6.).r; // clouds are the only red in the sky
-  ground.rgb *= 1.02 - .14 * smoothstep(.25, .8, cloud) * smoothstep(.5, .62, uv.y); // on the fields, not the far mountains
+  vec2 way = time * 6.28319 / 600. * vec2(11, 7);
+  float mist = sin(uv.x * 7. - way.x + 2. * sin(uv.y * 9. + way.y)) * sin(uv.x * 13. + uv.y * 17. - way.y) * .5 + .5;
+  mist *= smoothstep(.3, .5, uv.y) * smoothstep(.78, .56, uv.y); // in the valley, above the roofs
+  ground.rgb = mix(ground.rgb, vec3(.53, .46, .38), .2 * mist);
   return mix(above, ground.rgb, ground.a);
 }
 float edge(vec2 p, vec2 half_, float r) {
   vec2 q = abs(p) - half_ + r;
   return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r;
 }
-// Holds back bright clouds so that white text stays readable (at least 4.5 to 1) without hiding the view.
+// Holds back bright haze so that white text stays readable (at least 4.5 to 1) without hiding the view.
 vec3 smoke(vec3 c) {
   vec3 l = pow(c, vec3(2.2));
   float y = dot(l, vec3(.2126, .7152, .0722));
-  l *= mix(vec3(1), vec3(.3, .95, 2.1), smoothstep(.12, .6, y)); // clouds take on the sky, not a muddy grey
-  y = dot(l, vec3(.2126, .7152, .0722));
   l /= 1. + y / .15;
   return pow(l, vec3(1. / 2.2));
 }
@@ -155,7 +153,7 @@ export function Glass() {
         gl.bindTexture(gl.TEXTURE_2D, (textures[unit] = gl.createTexture()));
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
         gl.generateMipmap(gl.TEXTURE_2D);
-        // Mirrored, so no edge shows when clouds drift or grass bends.
+        // Mirrored, so no edge shows when clouds drift or glass bends the view.
         for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.MIRRORED_REPEAT);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       });

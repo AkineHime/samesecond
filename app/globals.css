@@ -2,14 +2,14 @@
   color-scheme: dark;
   /* Three colours from the landscape, and one that is nowhere in it */
   --cloud: #fbf7ec;
-  --sky: #1260ad;
-  --deep: #12344d;
+  --sky: #4d4844;
+  --deep: #2e2822;
   --accent: #d92d1a;
   --ink: var(--cloud);
   --muted: rgb(251 247 236 / 0.88);
-  --pane: rgb(18 52 77 / 0.8); /* panes where the glass cannot be drawn */
-  --clear: rgb(8 28 46 / 0.36); /* things you press or type in, on a pane */
-  --clear-hover: rgb(8 28 46 / 0.6);
+  --pane: rgb(46 40 34 / 0.82); /* panes where the glass cannot be drawn */
+  --clear: rgb(20 16 12 / 0.36); /* things you press or type in, on a pane */
+  --clear-hover: rgb(20 16 12 / 0.6);
   --track: rgb(251 247 236 / 0.36);
   /* One set of measures: a pane's corner is the corner inside it plus its padding */
   --gap: 12px;
@@ -70,7 +70,7 @@ body::before {
   background: var(--pane);
   border-radius: var(--round);
   padding: var(--pad);
-  text-shadow: 0 1px 2px rgb(6 22 38 / 0.45);
+  text-shadow: 0 1px 2px rgb(20 16 12 / 0.45);
 }
 [data-glass] :is(.side, .topbar, .room > main, .panel, .glass) {
   background: none;
@@ -145,7 +145,7 @@ button.primary,
   text-shadow: none;
 }
 :is(button.primary, .primary-link, .popover button):hover:not(:disabled) {
-  background: #d7e9f7;
+  background: #eee4d3;
 }
 button.outline {
   border: var(--line);
@@ -172,7 +172,7 @@ input[type='file'] {
   padding: 9px;
 }
 input::placeholder {
-  color: #475c6b;
+  color: #655b50;
   opacity: 1;
 }
 label {
@@ -376,7 +376,7 @@ input[type='range']::-moz-range-thumb {
   padding: clamp(8px, 11vh, 104px) 0 120px; /* at least this much view between the title and the two on the pane */
   text-align: center;
   text-wrap: balance;
-  text-shadow: 0 1px 3px rgb(8 50 98 / 0.5), 0 2px 22px rgb(8 60 120 / 0.55);
+  text-shadow: 0 1px 3px rgb(20 16 12 / 0.5), 0 2px 22px rgb(20 16 12 / 0.45);
 }
 .headline h1 {
   font-size: clamp(52px, min(9vw, 15vh), 124px);
@@ -521,7 +521,7 @@ summary::-webkit-details-marker {
   padding: var(--pad);
   border-radius: var(--round);
   background: var(--deep);
-  box-shadow: 0 16px 40px rgb(6 22 38 / 0.45);
+  box-shadow: 0 16px 40px rgb(20 16 12 / 0.45);
 }
 .popover .row {
   flex-wrap: wrap;
@@ -563,7 +563,7 @@ summary::-webkit-details-marker {
 .stage:fullscreen {
   --clear: rgb(251 247 236 / 0.12);
   --clear-hover: rgb(251 247 236 / 0.22);
-  background: #08151f;
+  background: #12100e;
   width: 100%;
   display: flex;
   flex-direction: column;
