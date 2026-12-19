@@ -1,5 +1,5 @@
 // Draws the landscape behind every page: cumulus, blue ranges, green hills, long grass. Original artwork, always the same picture.
-// Run `node scripts/hills.mjs` after changing it. Writes public/{hill,sky,hills}-{1920,3840,phone}.avif.
+// Run `node scripts/hills.mjs` after changing it. Writes assets/{hill,sky,hills}-{1920,3840,phone}.avif.
 import sharp from 'sharp'; // comes with Next.js
 const W=1600,H=1000;let seed=23;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
 const svg=(b,d='')=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="3960" height="2475"><defs>${d}</defs>${b}</svg>`;
@@ -29,5 +29,5 @@ const alpha=await sharp(ground).extractChannel('alpha').toBuffer();
 const hill=await sharp(whole).joinChannel(alpha).png().toBuffer();
 for(const[tag,width,quality]of[['3840',3840,50],['1920',1920,58],['phone',1920,58]])for(const[name,layer]of Object.entries({hill,sky:back,hills:whole})){
   const full=await sharp(layer).resize(width).png().toBuffer(); // a phone sees only the middle
-  const out=await sharp(full).extract(tag==='phone'?{left:500,top:0,width:920,height:1200}:{left:0,top:0,width,height:width*.625}).avif({quality:name==='sky'?60:quality}).toFile(`public/${name}-${tag}.avif`);
+  const out=await sharp(full).extract(tag==='phone'?{left:500,top:0,width:920,height:1200}:{left:0,top:0,width,height:width*.625}).avif({quality:name==='sky'?60:quality}).toFile(`assets/${name}-${tag}.avif`);
   console.log(name,tag,`${out.width}x${out.height}`,`${out.size>>10} KB`)}

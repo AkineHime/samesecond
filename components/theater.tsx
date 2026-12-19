@@ -317,7 +317,7 @@ export function Theater({ media, playback, nextKey, stage, serverNow, send, onPr
             </span>
           )}
         </div>
-        <button className="icon-button play" onClick={toggle} disabled={!ready} aria-label={playing ? 'Pause' : view.ended ? 'Play again' : 'Play'}>
+        <button className="icon-button" onClick={toggle} disabled={!ready} aria-label={playing ? 'Pause' : view.ended ? 'Play again' : 'Play'}>
           <Icon name={playing ? 'pause' : view.ended ? 'replay' : 'play'} />
         </button>
         {nextKey && (

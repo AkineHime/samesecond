@@ -7,7 +7,7 @@ export function Welcome({ title, text, children }: { title: string; text: string
   return (
     <main className="welcome">
       <Brand />
-      <div className="title">
+      <div className="headline">
         <h1>{title}</h1>
         <p>{text}</p>
       </div>

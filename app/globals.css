@@ -50,16 +50,16 @@ body::before {
   position: fixed;
   inset: 0;
   z-index: -2;
-  background: url('/hills-1920.avif') 50% 20% / cover no-repeat;
+  background: url('../assets/hills-1920.avif') 50% 20% / cover no-repeat;
 }
 @media (min-width: 1921px), (min-width: 1000px) and (min-resolution: 1.5dppx) {
   body::before {
-    background-image: url('/hills-3840.avif');
+    background-image: url('../assets/hills-3840.avif');
   }
 }
 @media (max-width: 700px) and (orientation: portrait) {
   body::before {
-    background-image: url('/hills-phone.avif');
+    background-image: url('../assets/hills-phone.avif');
   }
 }
 .side,
@@ -98,9 +98,6 @@ ul,
 ol {
   list-style: none;
   padding: 0;
-}
-a {
-  color: inherit;
 }
 :focus-visible {
   outline: 2px solid var(--ink);
@@ -248,10 +245,6 @@ input[type='range']::-moz-range-thumb {
   background: var(--accent);
 }
 
-.brand {
-  display: block;
-  width: 100%;
-}
 /* The name, and the two who sit on it */
 .duo {
   display: block;
@@ -282,10 +275,7 @@ input[type='range']::-moz-range-thumb {
 [data-mood='asleep'] .eyes-shut {
   display: inline;
 }
-.chibi {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-}
+.chibi,
 .flame,
 .tail,
 .card {
@@ -382,19 +372,19 @@ input[type='range']::-moz-range-thumb {
   border-radius: var(--round-in);
   text-decoration: none;
 }
-.title {
+.headline {
   padding: clamp(8px, 11vh, 104px) 0 120px; /* at least this much view between the title and the two on the pane */
   text-align: center;
   text-wrap: balance;
   text-shadow: 0 1px 3px rgb(8 50 98 / 0.5), 0 2px 22px rgb(8 60 120 / 0.55);
 }
-.title h1 {
+.headline h1 {
   font-size: clamp(52px, min(9vw, 15vh), 124px);
   font-weight: 400;
   line-height: 1.08;
   letter-spacing: -0.02em;
 }
-.title p {
+.headline p {
   margin-top: 14px;
   font-size: clamp(17px, 1.5vw, 20px);
 }
@@ -825,7 +815,6 @@ time {
   color: var(--accent);
 }
 .chat .row input {
-  border-color: transparent;
   background: none;
 }
 
@@ -885,7 +874,7 @@ time {
     padding: 16px 16px 24px;
     grid-template-rows: auto 1fr auto;
   }
-  .title {
+  .headline {
     padding-top: 12px;
   }
   .welcome .brand {

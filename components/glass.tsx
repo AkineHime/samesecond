@@ -1,6 +1,13 @@
 'use client';
 import { useEffect, useRef } from 'react';
 
+// Written out in full so the build can give each file a name that browsers may keep forever.
+const PICTURES = {
+  1920: [new URL('../assets/hill-1920.avif', import.meta.url), new URL('../assets/sky-1920.avif', import.meta.url)],
+  3840: [new URL('../assets/hill-3840.avif', import.meta.url), new URL('../assets/sky-3840.avif', import.meta.url)],
+  phone: [new URL('../assets/hill-phone.avif', import.meta.url), new URL('../assets/sky-phone.avif', import.meta.url)],
+};
+
 const PANES = '.side, .topbar, .room > main, .panel, .glass';
 const MAX_PANES = 8;
 
@@ -9,8 +16,9 @@ in vec2 at;
 void main() { gl_Position = vec4(at, 0, 1); }`;
 
 /**
- * A painted landscape in two layers: clouds drift behind the hills, their shadows cross the fields, and wind moves the grass. Clear, thick glass lies on it. The middle of a pane is see-through; light bends only in
- * the rounded edge, a little differently per colour, as in real glass.
+ * A painted landscape in two layers: clouds drift behind the hills, their shadows cross the fields, and wind moves the
+ * grass. Clear, thick glass lies on it. The middle of a pane is see-through; light bends only in the rounded edge, a
+ * little differently per colour, as in real glass. The scene is costly, so each pixel asks for it once wherever it can.
  */
 const FRAGMENT = `#version 300 es
 precision highp float;
@@ -54,7 +62,6 @@ vec3 smoke(vec3 c) {
 }
 void main() {
   vec2 p = vec2(gl_FragCoord.x, size.y * density - gl_FragCoord.y) / density;
-  vec3 c = scene(p);
   float shade = 0.;
   for (int i = 0; i < count; i++) {
     vec2 q = p - panes[i].xy, h = panes[i].zw;
@@ -64,13 +71,17 @@ void main() {
       shade = max(shade, .34 * exp(-max(edge(q - vec2(0, 8), h, r), 0.) / 14.));
       continue;
     }
+    vec2 lens = panes[i].xy + q * .97;
+    float band = min(30., min(h.x, h.y) * .7);
+    if (d <= -band) { // the clear middle
+      color = vec4(smoke(scene(lens)), 1);
+      return;
+    }
     vec2 e = vec2(.5, 0);
     vec2 n = normalize(vec2(edge(q + e.xy, h, r) - edge(q - e.xy, h, r), edge(q + e.yx, h, r) - edge(q - e.yx, h, r)) + 1e-5);
-    float band = min(30., min(h.x, h.y) * .7);
     float t = clamp(1. + d / band, 0., 1.);
     float bend = band * 2.4 * t * t * t;
-    vec2 lens = panes[i].xy + q * .97;
-    c = smoke(vec3(scene(lens - n * bend * .86).r, scene(lens - n * bend).g, scene(lens - n * bend * 1.14).b));
+    vec3 c = smoke(vec3(scene(lens - n * bend * .86).r, scene(lens - n * bend).g, scene(lens - n * bend * 1.14).b));
     float light = dot(n, normalize(vec2(-.55, -.84)));
     float rim = smoothstep(-1.6, -.5, d) * smoothstep(0., -.5, d);
     c += rim * (.26 + .5 * light * light);
@@ -78,7 +89,7 @@ void main() {
     color = vec4(c, 1);
     return;
   }
-  color = vec4(c * (1. - shade), 1);
+  color = vec4(scene(p) * (1. - shade), 1);
 }`;
 
 // The clouds sail out and back, so the middle of the sky stays open for the title.
@@ -117,7 +128,7 @@ export function Glass() {
 
     let stopped = false;
     let frame = 0;
-    let picture = ''; // the size wanted now
+    let picture: keyof typeof PICTURES | undefined; // the size wanted now
     const textures: (WebGLTexture | null)[] = [null, null];
     let ready = false;
     let drawn = '';
@@ -125,11 +136,11 @@ export function Glass() {
     gl.uniform1i(uniform('hill'), 0);
     gl.uniform1i(uniform('sky'), 1);
 
-    const load = async (src: string) => {
-      picture = src;
-      const layers = ['hill', 'sky'].map((layer) => {
+    const load = async (wanted: keyof typeof PICTURES) => {
+      picture = wanted;
+      const layers = PICTURES[wanted].map((url) => {
         const image = new Image();
-        image.src = `/${layer}-${src}.avif`;
+        image.src = url.href;
         return image;
       });
       try {
@@ -137,7 +148,7 @@ export function Glass() {
       } catch {
         return;
       }
-      if (stopped || picture !== src) return;
+      if (stopped || picture !== wanted) return;
       layers.forEach((image, unit) => {
         gl.activeTexture(gl.TEXTURE0 + unit);
         gl.deleteTexture(textures[unit]);
@@ -159,7 +170,7 @@ export function Glass() {
       const width = root.clientWidth;
       const height = Math.max(document.body.offsetHeight, root.clientHeight);
       const density = Math.min(devicePixelRatio, 1.5, 4096 / Math.max(width, height));
-      const wanted = width < 700 && height > width ? 'phone' : width * density > 1920 ? '3840' : '1920';
+      const wanted = width < 700 && height > width ? 'phone' : width * density > 1920 ? 3840 : 1920;
       if (wanted !== picture) void load(wanted);
       if (!ready) return;
       const found = [...document.querySelectorAll<HTMLElement>(PANES)].slice(0, MAX_PANES);

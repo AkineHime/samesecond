@@ -1,5 +1,4 @@
 'use client';
-import { upload } from '@vercel/blob/client';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from './icons';
 import type { Send } from './use-room';
@@ -73,6 +72,7 @@ export function Loader({ send, onQueued }: { send: Send; onQueued: () => void })
         body: JSON.stringify({ type: 'check', passcode, size: picked.size }),
       });
       if (!check.ok) throw new Error(((await check.json()) as { error?: string }).error);
+      const { upload } = await import('@vercel/blob/client'); // only people who upload need it
       setPercent(0);
       const ext = picked.type === 'video/webm' ? 'webm' : 'mp4';
       const blob = await upload(`videos/video.${ext}`, picked, {
@@ -103,7 +103,6 @@ export function Loader({ send, onQueued }: { send: Send; onQueued: () => void })
       <form className="linkbar" onSubmit={loadLink}>
         <Icon name="link" />
         <input
-          id="link"
           aria-label="Video link"
           type="text"
           inputMode="url"

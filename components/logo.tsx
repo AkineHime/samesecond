@@ -73,7 +73,7 @@ function Rin() {
       <path d="M23 50 7 42 20 63ZM77 50 93 42 80 63Z" fill={SKIN} stroke={LINE} strokeWidth="2" strokeLinejoin="round" />
       <path d={FACE} fill={SKIN} stroke={LINE} strokeWidth="2" />
       <Eyes iris="#1f6fd6" glow="#7fd4ff" />
-      <path className="brows" d="M28 44l13 4M72 44l-13 4" stroke={LINE} strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M28 44l13 4M72 44l-13 4" stroke={LINE} strokeWidth="2.6" strokeLinecap="round" />
       <path d="M41 68q9 3 18 0-1 9-9 9t-9-9Z" fill="#8d1d2c" stroke={LINE} strokeWidth="1.6" strokeLinejoin="round" />
       <path d="M43 69l2.5 4 2.5-3.5ZM57 69l-2.5 4-2.5-3.5Z" fill="#fff" />
       <path d="M19 52 15 32C22 15 36 9 50 9s28 6 35 23l-4 20-6-13-5 10-9-14-8 15-8-15-9 14-5-10Z" fill="#27377f" stroke={LINE} strokeWidth="2" strokeLinejoin="round" />
@@ -113,7 +113,7 @@ function Yumeko() {
       <path d={FACE} fill={SKIN} stroke={LINE} strokeWidth="2" />
       <path d="M25 67h7M68 67h7" stroke="#f3a09b" strokeWidth="4" strokeLinecap="round" />
       <Eyes iris="#b8141f" glow="#ff7a5c" />
-      <path className="brows" d="M27 50q7-6 15-2M73 50q-7-6-15-2" fill="none" stroke={LINE} strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M27 50q7-6 15-2M73 50q-7-6-15-2" fill="none" stroke={LINE} strokeWidth="2.6" strokeLinecap="round" />
       <path d="M43 70q7 6 14 0" fill="none" stroke="#8d1d2c" strokeWidth="2.2" strokeLinecap="round" />
       <path d="M14 76C10 22 28 9 50 9s40 13 36 67l-9-1c2-12 2-22 0-32q-9 2-14-1-6 3-13 0-7 3-13 0-5 3-14 1c-2 10-2 20 0 32Z" fill="#241c30" stroke={LINE} strokeWidth="2" strokeLinejoin="round" />
       <path d="M26 28c7-8 14-11 22-11M60 18c6 1 11 5 14 10" fill="none" stroke="#6a5590" strokeWidth="3" strokeLinecap="round" />

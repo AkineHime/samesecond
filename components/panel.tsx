@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { expectedPosition, formatTime } from '@/lib/sync';
 import type { ChatMessage, Media, Playback, Queued, RoomState } from '@/lib/types';
 import { Avatar, Icon } from './icons';
@@ -65,7 +65,7 @@ function Queue({ queue, run }: { queue: Queued[]; run: Run }) {
   return (
     <ol className="list" aria-label="Queue">
       {queue.map((q) => (
-        <li key={q.key} className="queued">
+        <li key={q.key}>
           <button className="item" onClick={() => run({ type: 'next', key: q.key })} title="Play this now">
             {q.kind === 'youtube' ? (
               <img src={`https://i.ytimg.com/vi/${q.src}/mqdefault.jpg`} alt="" width={96} height={54} loading="lazy" />
@@ -115,6 +115,21 @@ function Sections({ media, playback, serverNow, run }: SectionsProps) {
   );
 }
 
+const clock = new Intl.DateTimeFormat([], { hour: 'numeric', minute: '2-digit' });
+
+/** Remembered, so typing does not redraw every message. */
+const Message = memo(function Message({ message: { clientId, name, at, text } }: { message: ChatMessage }) {
+  return (
+    <li>
+      <Avatar id={clientId} name={name} />
+      <div>
+        <strong>{name}</strong> <time dateTime={new Date(at).toISOString()}>{clock.format(at)}</time>
+        <p>{text}</p>
+      </div>
+    </li>
+  );
+});
+
 function Chat({ chat, send, hidden }: { chat: ChatMessage[]; send: Send; hidden: boolean }) {
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -150,16 +165,7 @@ function Chat({ chat, send, hidden }: { chat: ChatMessage[]; send: Send; hidden:
       >
         {chat.length === 0 && <li className="hint">No messages yet.</li>}
         {chat.map((m) => (
-          <li key={m.id}>
-            <Avatar id={m.clientId} name={m.name} />
-            <div>
-              <strong>{m.name}</strong>{' '}
-              <time dateTime={new Date(m.at).toISOString()}>
-                {new Date(m.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
-              </time>
-              <p>{m.text}</p>
-            </div>
-          </li>
+          <Message key={m.id} message={m} />
         ))}
       </ol>
       {error && (
