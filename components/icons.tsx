@@ -1,7 +1,7 @@
 import { Logo, type Mood } from './logo';
 
 const PATHS = {
-  play: <path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none" />,
+  play: <path d="M8 6.5v11l9-5.5z" fill="currentColor" strokeWidth="3" />,
   pause: <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" stroke="none" />,
   next: <path d="M5 5v14l10-7zM16.5 5H19v14h-2.5z" fill="currentColor" stroke="none" />,
   close: <path d="M6 6l12 12M18 6 6 18" />,

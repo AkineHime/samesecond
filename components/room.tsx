@@ -8,6 +8,7 @@ import { Loader } from './loader';
 import { Panel } from './panel';
 import { Theater } from './theater';
 import { useRoom } from './use-room';
+import { Welcome } from './welcome';
 
 /** The name form also gives the browser the click it needs before it will play sound. */
 export function RoomGate({ roomId }: { roomId: string }) {
@@ -18,28 +19,23 @@ export function RoomGate({ roomId }: { roomId: string }) {
 
   if (me) return <Room roomId={roomId} me={me} />;
   return (
-    <main className="center">
-      <div className="glass">
-        <Brand />
-        <h1>Join the Room</h1>
-        <p>Everyone here sees the same video at the same moment.</p>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            const clean = name.replace(/\s+/g, ' ').trim();
-            if (!clean) return;
-            localStorage.setItem('name', clean);
-            setMe({ id: crypto.randomUUID(), name: clean });
-          }}
-        >
-          <label htmlFor="name">Your name</label>
-          <div className="row">
-            <input id="name" required maxLength={24} autoFocus autoComplete="nickname" value={name} onChange={(e) => setName(e.target.value)} />
-            <button className="primary">Join</button>
-          </div>
-        </form>
-      </div>
-    </main>
+    <Welcome title="Join the Room" text="Everyone here sees the same video at the same moment.">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          const clean = name.replace(/\s+/g, ' ').trim();
+          if (!clean) return;
+          localStorage.setItem('name', clean);
+          setMe({ id: crypto.randomUUID(), name: clean });
+        }}
+      >
+        <label htmlFor="name">Your name</label>
+        <div className="row">
+          <input id="name" required maxLength={24} autoFocus autoComplete="nickname" value={name} onChange={(e) => setName(e.target.value)} />
+          <button className="primary">Join</button>
+        </div>
+      </form>
+    </Welcome>
   );
 }
 
@@ -81,8 +77,8 @@ function Room({ roomId, me }: { roomId: string; me: Member }) {
 
   return (
     <div className="room">
+      <Brand mood={!playback ? 'awake' : playback.playing ? 'watching' : 'asleep'} />
       <nav className="side" aria-label="Room">
-        <Brand mood={!playback ? 'awake' : playback.playing ? 'watching' : 'asleep'} />
         <button className="close-room" onClick={() => router.push('/')} title="Takes you back to the start. Your friends can keep watching.">
           <Icon name="close" />
           Close room

@@ -1,15 +1,10 @@
-import { Brand } from '@/components/icons';
 import { Start } from '@/components/start';
+import { Welcome } from '@/components/welcome';
 
 export default function Home() {
   return (
-    <main className="center">
-      <div className="glass">
-        <Brand />
-        <h1>Watch Together</h1>
-        <p>Open a room and send the link. When anyone presses play, pause or skips, it happens for everyone at once.</p>
-        <Start />
-      </div>
-    </main>
+    <Welcome title="Watch Together" text="Open a room and send the link to your friends.">
+      <Start />
+    </Welcome>
   );
 }

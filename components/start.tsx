@@ -26,10 +26,9 @@ export function Start() {
         router.push(`/r/${newRoomId()}`);
       }}
     >
-      <label htmlFor="start-link">Video link (you can also add it later)</label>
       <div className="row">
         <input
-          id="start-link"
+          aria-label="Video link (you can also add it later)"
           type="text"
           inputMode="url"
           autoComplete="off"

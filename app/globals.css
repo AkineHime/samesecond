@@ -1,15 +1,15 @@
 :root {
   color-scheme: dark;
-  /* Three colours from the photograph, and one that is nowhere in it */
+  /* Three colours from the landscape, and one that is nowhere in it */
   --cloud: #fbf7ec;
-  --sky: #2a7fc4;
-  --hill: #16301f;
+  --sky: #1260ad;
+  --deep: #12344d;
   --accent: #d92d1a;
   --ink: var(--cloud);
   --muted: rgb(251 247 236 / 0.88);
-  --pane: rgb(22 48 31 / 0.78); /* panes where the glass cannot be drawn */
-  --clear: rgb(12 30 20 / 0.36); /* things you press or type in, on a pane */
-  --clear-hover: rgb(12 30 20 / 0.6);
+  --pane: rgb(18 52 77 / 0.8); /* panes where the glass cannot be drawn */
+  --clear: rgb(8 28 46 / 0.36); /* things you press or type in, on a pane */
+  --clear-hover: rgb(8 28 46 / 0.6);
   --track: rgb(251 247 236 / 0.36);
   /* One set of measures: a pane's corner is the corner inside it plus its padding */
   --gap: 12px;
@@ -33,7 +33,7 @@ body {
   color: var(--ink);
   font: 500 15px/1.5 var(--font), system-ui, sans-serif;
 }
-/* The photograph with the glass on it, drawn by components/glass.tsx */
+/* The landscape with the glass on it, drawn by components/glass.tsx */
 .backdrop {
   position: absolute;
   inset: 0 auto auto 0;
@@ -44,13 +44,13 @@ body {
 [data-glass] .backdrop {
   visibility: visible;
 }
-/* The photograph alone, until then */
+/* The landscape alone, until then */
 body::before {
   content: '';
   position: fixed;
   inset: 0;
   z-index: -2;
-  background: url('/hills-1920.avif') center / cover no-repeat;
+  background: url('/hills-1920.avif') 50% 20% / cover no-repeat;
 }
 @media (min-width: 1921px), (min-width: 1000px) and (min-resolution: 1.5dppx) {
   body::before {
@@ -70,14 +70,14 @@ body::before {
   background: var(--pane);
   border-radius: var(--round);
   padding: var(--pad);
-  text-shadow: 0 1px 2px rgb(6 18 11 / 0.45);
+  text-shadow: 0 1px 2px rgb(6 22 38 / 0.45);
 }
 [data-glass] :is(.side, .topbar, .room > main, .panel, .glass) {
   background: none;
 }
 @media (prefers-reduced-transparency: reduce) {
   :is(.side, .topbar, .room > main, .panel, .glass) {
-    background: var(--hill) !important;
+    background: var(--deep) !important;
   }
 }
 h1,
@@ -139,13 +139,16 @@ button:disabled {
   opacity: 0.45;
   cursor: default;
 }
-button.primary {
-  background: var(--accent);
+button.primary,
+.primary-link,
+.popover button {
+  background: #fff;
+  color: var(--deep);
   font-weight: 600;
   text-shadow: none;
 }
-button.primary:hover:not(:disabled) {
-  background: #b92212;
+:is(button.primary, .primary-link, .popover button):hover:not(:disabled) {
+  background: #d7e9f7;
 }
 button.outline {
   border: var(--line);
@@ -164,7 +167,7 @@ input:not([type='range']) {
   padding: 0 14px;
   border: 1px solid transparent;
   background: var(--cloud); /* solid: what you type has to be easy to read */
-  color: var(--hill);
+  color: var(--deep);
   font-size: 16px;
   text-shadow: none;
 }
@@ -172,7 +175,7 @@ input[type='file'] {
   padding: 9px;
 }
 input::placeholder {
-  color: #4b5c51;
+  color: #475c6b;
   opacity: 1;
 }
 label {
@@ -360,40 +363,58 @@ input[type='range']::-moz-range-thumb {
     transition: none !important;
   }
 }
-.center {
-  width: min(100% - 2 * var(--gap), 720px);
-  margin: 0 auto;
-  padding: 40px 0;
+.welcome {
+  min-height: 100dvh;
+  padding: 24px 28px 44px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: center;
+  grid-template: 1fr auto / minmax(0, 1fr);
+  justify-items: center;
 }
-.center .brand {
-  width: clamp(190px, 30vw, 240px);
-  margin: 0 auto 28px;
+.welcome .brand {
+  width: clamp(130px, 15vw, 200px);
+  position: absolute;
+  top: 24px;
+  right: 28px;
 }
-.center h1 {
-  font: 400 clamp(46px, 11vw, 92px) / 1.05 var(--font-display), serif;
-  letter-spacing: -0.01em;
+.primary-link {
+  display: block;
+  padding: 11px 16px;
+  border-radius: var(--round-in);
+  text-decoration: none;
+}
+.title {
+  padding: clamp(8px, 11vh, 104px) 0 120px; /* at least this much view between the title and the two on the pane */
+  text-align: center;
+  text-wrap: balance;
+  text-shadow: 0 1px 3px rgb(8 50 98 / 0.5), 0 2px 22px rgb(8 60 120 / 0.55);
+}
+.title h1 {
+  font-size: clamp(52px, min(9vw, 15vh), 124px);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+.title p {
+  margin-top: 14px;
+  font-size: clamp(17px, 1.5vw, 20px);
+}
+.welcome .glass {
+  position: relative;
+  width: min(100%, 680px);
+  padding: 24px;
   text-align: center;
 }
-.center .glass {
-  width: 100%;
-  padding: clamp(var(--pad), 5vw, 40px);
+.welcome .duo {
+  position: absolute;
+  right: 24px;
+  bottom: calc(100% - 6px);
+  width: 168px;
+  margin: 0;
 }
-.center .glass p {
-  max-width: 30em;
-  margin: 14px auto 0;
-  font-size: 17px;
-  text-align: center;
+.welcome label {
+  text-align: left;
 }
-.center form {
-  margin-top: 28px;
-}
-.center .row {
-  flex-wrap: wrap;
-}
-.center .glass .error {
+.welcome .glass .error {
   margin: 12px 0 0;
 }
 
@@ -405,8 +426,14 @@ input[type='range']::-moz-range-thumb {
   gap: var(--gap);
   display: grid;
   grid-template:
-    'side top top' auto
+    'top top brand' auto
     'side main panel' minmax(0, 1fr) / 224px minmax(0, 1fr) clamp(290px, 25%, 380px);
+}
+.room > .brand {
+  grid-area: brand;
+  width: 172px;
+  place-self: center end;
+  margin-right: var(--pad);
 }
 .side {
   grid-area: side;
@@ -477,7 +504,7 @@ input[type='range']::-moz-range-thumb {
 .linkbar > .icon {
   position: absolute;
   left: 14px;
-  color: var(--hill);
+  color: var(--deep);
   pointer-events: none;
 }
 .linkbar input:not([type='range']) {
@@ -503,15 +530,12 @@ summary::-webkit-details-marker {
   width: min(440px, calc(100vw - 64px));
   padding: var(--pad);
   border-radius: var(--round);
-  background: var(--hill);
-  box-shadow: 0 16px 40px rgb(6 18 11 / 0.45);
+  background: var(--deep);
+  box-shadow: 0 16px 40px rgb(6 22 38 / 0.45);
 }
 .popover .row {
   flex-wrap: wrap;
   margin-top: 12px;
-}
-.popover button {
-  background: var(--accent);
 }
 
 .room > main {
@@ -549,7 +573,7 @@ summary::-webkit-details-marker {
 .stage:fullscreen {
   --clear: rgb(251 247 236 / 0.12);
   --clear-hover: rgb(251 247 236 / 0.22);
-  background: #0a140e;
+  background: #08151f;
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -698,7 +722,7 @@ input.seek::-moz-range-track {
 }
 .tabs button[aria-pressed='true'] {
   background: var(--cloud);
-  color: var(--hill);
+  color: var(--deep);
   font-weight: 600;
   text-shadow: none;
 }
@@ -814,22 +838,19 @@ time {
   .room {
     position: static;
     grid-template:
-      'side' auto
+      'brand' auto
       'top' auto
       'main' auto
+      'side' auto
       'panel' 440px / minmax(0, 1fr);
   }
   .side {
-    display: grid;
-    grid-template-columns: 1fr auto;
+    flex-direction: row-reverse;
     align-items: center;
-    gap: 8px;
-  }
-  .brand {
-    width: 150px;
+    justify-content: space-between;
   }
   .people {
-    grid-column: 1 / -1;
+    min-width: 0;
     border: 0;
     padding: 0;
   }
@@ -854,8 +875,22 @@ time {
   }
 }
 @media (max-width: 520px) {
-  .center .row > * {
+  .welcome .row {
+    flex-wrap: wrap;
+  }
+  .welcome .row > * {
     flex: 1 0 100%;
+  }
+  .welcome {
+    padding: 16px 16px 24px;
+    grid-template-rows: auto 1fr auto;
+  }
+  .title {
+    padding-top: 12px;
+  }
+  .welcome .brand {
+    position: static;
+    justify-self: end;
   }
   .section-now {
     order: 1;

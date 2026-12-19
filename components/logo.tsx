@@ -121,18 +121,10 @@ function Yumeko() {
   );
 }
 
-// Block letters, 100 tall, with slits for counters. The O is the sun, and a play button.
-const LETTERS: [x: number, y: number, d: string][] = [
-  [0, 0, 'M0 0H84V30H40V38H84V100H0V70H44V62H0Z'],
-  [90, 0, 'M20 0H84V100H54V74H30V100H0V22ZM34 30V46H52V30Z'],
-  [180, 0, 'M0 0H28L45 30 62 0H90V100H62V50L45 78 28 50V100H0Z'],
-  [276, 0, 'M0 0H84V28H38V36H74V64H38V72H84V100H0Z'],
-  [0, 106, 'M0 0H84V30H40V38H84V100H0V70H44V62H0Z'],
-  [90, 106, 'M0 0H84V28H38V36H74V64H38V72H84V100H0Z'],
-  [180, 106, 'M0 0H84V36H40V64H84V100H0Z'],
-  [376, 106, 'M0 0H28L56 46V0H84V100H56L28 54V100H0Z'],
-  [466, 106, 'M0 0H40C68 0 84 20 84 50S68 100 40 100H0ZM34 34V66H46V34Z'],
-];
+// Drawn from the Bungee typeface (SIL Open Font License), 100 tall. The O is a play button.
+const SAME = 'M45.7 100L4.7 100Q0 100 0 95L0 78.8Q0 73.8 4.7 73.8L39.6 73.8Q41.3 73.8 42.1 72.6Q43 71.4 43 69.7Q43 67.4 42.1 66.3Q41.3 65.1 39.6 65L20.1 62.1Q11 60.6 5.5 55.6Q0 50.7 0 39L0 24.4Q0 12.5 7.1 6.3Q14.3 0 26.9 0L63.2 0Q67.9 0 67.9 5L67.9 21.5Q67.9 26.5 63.2 26.5L33 26.5Q29.5 26.5 29.5 30.7Q29.5 34.7 33 35.1L52.3 37.9Q58.4 38.9 63 41.3Q67.5 43.8 70.1 48.5Q72.6 53.2 72.6 61L72.6 75.6Q72.6 87.4 65.5 93.7Q58.3 100 45.7 100ZM113.3 95Q113.3 100 108.6 100L89.5 100Q84.8 100 84.8 95L84.8 58.3Q84.8 54.2 86 48.8Q87.3 43.3 89.9 36.1L101.2 4.6Q102.6 0 107.8 0L142.7 0Q147.8 0 149.2 4.6L160.5 36.1Q163.1 43.3 164.4 48.8Q165.6 54.2 165.6 58.3L165.6 95Q165.6 100 160.9 100L141.3 100Q136.2 100 136.2 95L136.2 75.6L113.3 75.6ZM120.7 29.2L114.6 50.3L134.9 50.3L128.8 29.2Q127.9 26.8 126.4 26.8L123.1 26.8Q121.6 26.8 120.7 29.2ZM205.6 100L186.2 100Q181.6 100 181.6 95L181.6 5Q181.6 0 186.2 0L207.2 0Q211 0 213.1 4.2L224.8 26.8Q225.5 28.1 225.9 28.6Q226.4 29.2 227.2 29.2L228.3 29.2Q229.1 29.2 229.6 28.6Q230 28.1 230.7 26.8L242.2 4.2Q244.3 0 248.2 0L269.2 0Q273.9 0 273.9 5L273.9 95Q273.9 100 269.2 100L249.2 100Q244.6 100 244.6 95L244.6 46.1L236.9 61.3Q234.7 65.7 230 65.7L224.8 65.7Q220.1 65.7 217.9 61.3L210.3 46.1L210.3 95Q210.3 100 205.6 100ZM356.8 100L296.5 100Q291.8 100 291.8 95L291.8 5Q291.8 0 296.5 0L356.8 0Q361.4 0 361.4 5L361.4 21.3Q361.4 26.3 356.8 26.3L320.9 26.3L320.9 36.9L346.2 36.9Q350.9 36.9 350.9 41.9L350.9 56.8Q350.9 61.8 346.2 61.8L320.9 61.8L320.9 73.8L356.8 73.8Q361.4 73.8 361.4 78.8L361.4 95Q361.4 100 356.8 100Z';
+const SEC = 'M48.9 100L5 100Q0 100 0 95L0 78.8Q0 73.8 5 73.8L42.4 73.8Q44.2 73.8 45.1 72.6Q46 71.4 46 69.7Q46 67.4 45.1 66.3Q44.2 65.1 42.4 65L21.5 62.1Q11.8 60.6 5.9 55.6Q0 50.7 0 39L0 24.4Q0 12.5 7.6 6.3Q15.3 0 28.8 0L67.6 0Q72.6 0 72.6 5L72.6 21.5Q72.6 26.5 67.6 26.5L35.3 26.5Q31.5 26.5 31.5 30.7Q31.5 34.7 35.3 35.1L56 37.9Q62.5 38.9 67.4 41.3Q72.2 43.8 74.9 48.5Q77.6 53.2 77.6 61L77.6 75.6Q77.6 87.4 70 93.7Q62.4 100 48.9 100ZM162.2 100L97.8 100Q92.8 100 92.8 95L92.8 5Q92.8 0 97.8 0L162.2 0Q167.2 0 167.2 5L167.2 21.3Q167.2 26.3 162.2 26.3L123.9 26.3L123.9 36.9L151 36.9Q156 36.9 156 41.9L156 56.8Q156 61.8 151 61.8L123.9 61.8L123.9 73.8L162.2 73.8Q167.2 73.8 167.2 78.8L167.2 95Q167.2 100 162.2 100ZM249.4 100L215.6 100Q198.1 100 189.7 93.1Q181.4 86.1 181.4 71.7L181.4 28.5Q181.4 13.9 189.7 6.9Q198.1 0 215.6 0L249.4 0Q254.4 0 254.4 5L254.4 21.8Q254.4 26.8 249.4 26.8L221.5 26.8Q213.1 26.8 213.1 33.8L213.1 66.8Q213.1 73.5 221.5 73.5L249.4 73.5Q254.4 73.5 254.4 78.5L254.4 95Q254.4 100 249.4 100Z';
+const ND = 'M25.8 100L5 100Q0 100 0 95L0 5Q0 0 5 0L19.4 0Q24.4 0 27.6 3.8L54.6 34.6L54.6 5Q54.6 0 59.6 0L80.4 0Q85.4 0 85.4 5L85.4 95Q85.4 100 80.4 100L59.6 100Q54.6 100 54.6 95L54.6 77.9L30.8 49.2L30.8 95Q30.8 100 25.8 100ZM156.4 100L109.6 100Q104.6 100 104.6 95L104.6 5Q104.6 0 109.6 0L156.4 0Q173.9 0 182.2 6.9Q190.6 13.9 190.6 28.3L190.6 71.7Q190.6 86.1 182.2 93.1Q173.9 100 156.4 100ZM136.1 26.5L136.1 73.8L152.6 73.8Q159.2 73.8 159.2 66.9L159.2 33.2Q159.2 26.5 152.6 26.5Z';
 
 /** Turns the eyes in this drawing towards the pointer. `x` and `y` say where in it the faces are, from 0 to 1. */
 function useGaze(x: number, y: number) {
@@ -153,10 +145,10 @@ function useGaze(x: number, y: number) {
   return ref;
 }
 
-/** The two on their own, waiting for something to watch. */
+/** The two on their own. */
 export function Duo() {
   return (
-    <svg ref={useGaze(0.5, 0.5)} className="duo" data-mood="awake" viewBox="-2 -10 206 134" aria-hidden="true">
+    <svg ref={useGaze(0.5, 0.5)} className="duo" data-mood="awake" viewBox="-2 -10 206 128" aria-hidden="true">
       <Rin />
       <g transform="translate(102 0)">
         <Yumeko />
@@ -168,17 +160,18 @@ export function Duo() {
 /** The name, with two viewers sitting on it. They follow the pointer, blink together and doze off on pause. */
 export function Logo({ mood }: { mood: Mood }) {
   return (
-    <svg ref={useGaze(0.83, 0.3)} className="logo" data-mood={mood} viewBox="0 -26 566 234" role="img" aria-label="Samesecond">
-      <g fill="currentColor" fillRule="evenodd">
-        {LETTERS.map(([x, y, d]) => (
-          <path key={`${x} ${y}`} d={d} transform={`translate(${x} ${y})`} />
-        ))}
+    <svg ref={useGaze(0.82, 0.3)} className="logo" data-mood={mood} viewBox="0 -26 576 236" role="img" aria-label="Samesecond">
+      <g fill="currentColor">
+        <path d={SAME} />
+        <path d={SEC} transform="translate(0 108)" />
+        <path d={ND} transform="translate(368 108)" />
       </g>
-      <path className="sun" fillRule="evenodd" d="M320 106a50 50 0 1 1 0 100 50 50 0 0 1 0-100ZM306 132V180L346 156Z" />
-      <g transform="translate(364 -6)">
+      <circle className="sun" cx="311" cy="158" r="51" />
+      <path d="M300 142V174L328 158Z" fill="#fbf7ec" stroke="#fbf7ec" strokeWidth="13" strokeLinejoin="round" />
+      <g transform="translate(370 -6)">
         <Rin />
       </g>
-      <g transform="translate(464 -6)">
+      <g transform="translate(472 -6)">
         <Yumeko />
       </g>
     </svg>

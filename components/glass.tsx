@@ -9,18 +9,18 @@ in vec2 at;
 void main() { gl_Position = vec4(at, 0, 1); }`;
 
 /**
- * A landscape in two layers: clouds drift behind the hill, and their shadows cross it. Clear, thick glass lies on it. The middle of a pane is see-through; light bends only in
+ * A painted landscape in two layers: clouds drift behind the hills, their shadows cross the fields, and wind moves the grass. Clear, thick glass lies on it. The middle of a pane is see-through; light bends only in
  * the rounded edge, a little differently per colour, as in real glass.
  */
 const FRAGMENT = `#version 300 es
 precision highp float;
 uniform sampler2D hill; // see-through above the horizon
-uniform sampler2D sky;  // filled in behind the hill
-uniform float drift;    // how far the clouds have come, in widths of the photograph
+uniform sampler2D sky;
+uniform float drift;    // how far the clouds have come, in widths of the picture
 uniform float time;     // seconds, starting over every 600
 uniform vec2 size;      // of the canvas, in CSS pixels
 uniform float density;  // device pixels per CSS pixel
-uniform float aspect;   // of the photograph
+uniform float aspect;   // of the picture
 uniform vec4 panes[${MAX_PANES}]; // centre, half size
 uniform float radii[${MAX_PANES}];
 uniform int count;
@@ -28,14 +28,15 @@ out vec4 color;
 
 vec3 scene(vec2 p) {
   vec2 cover = size.x / size.y > aspect ? vec2(size.x, size.x / aspect) : vec2(size.y * aspect, size.y);
-  vec2 uv = (p - size * .5) / cover + .5;
-  vec4 ground = texture(hill, uv);
+  vec2 uv = (p - (size - cover) * vec2(.5, .2)) / cover; // wide windows lose grass before sky: the title needs it
+  float near = smoothstep(.72, 1., uv.y); // only the grass bends, and most at the front
+  float wind = sin(time * 1.2566 + uv.x * 9.) + .5 * sin(time * 2.0944 + uv.x * 23. + uv.y * 6.);
+  vec4 ground = texture(hill, uv + vec2(.0035 * near * wind, 0));
   vec2 air = vec2(uv.x - drift, uv.y);
   vec2 turn = time * 6.28319 / 600. * vec2(7, 5);
   vec3 above = texture(sky, air + .005 * vec2(sin(air.y * 11. + turn.x), sin(air.x * 9. + turn.y))).rgb;
-  above = mix(above, vec3(.75, .85, .94), .5 * smoothstep(.25, .75, uv.y)); // haze towards the horizon
   float cloud = textureLod(sky, vec2(air.x, uv.y * .45), 6.).r; // clouds are the only red in the sky
-  ground.rgb *= 1.08 - .34 * smoothstep(.25, .8, cloud);
+  ground.rgb *= 1.02 - .14 * smoothstep(.25, .8, cloud) * smoothstep(.5, .62, uv.y); // on the fields, not the far mountains
   return mix(above, ground.rgb, ground.a);
 }
 float edge(vec2 p, vec2 half_, float r) {
@@ -46,7 +47,7 @@ float edge(vec2 p, vec2 half_, float r) {
 vec3 smoke(vec3 c) {
   vec3 l = pow(c, vec3(2.2));
   float y = dot(l, vec3(.2126, .7152, .0722));
-  l *= mix(vec3(1), vec3(.62, 1.04, 1.5), smoothstep(.12, .6, y)); // clouds take on the sky, not a muddy grey
+  l *= mix(vec3(1), vec3(.3, .95, 2.1), smoothstep(.12, .6, y)); // clouds take on the sky, not a muddy grey
   y = dot(l, vec3(.2126, .7152, .0722));
   l /= 1. + y / .15;
   return pow(l, vec3(1. / 2.2));
@@ -80,12 +81,14 @@ void main() {
   color = vec4(c * (1. - shade), 1);
 }`;
 
-const CLOUD_SPEED = 0.005; // photograph widths per second
+// The clouds sail out and back, so the middle of the sky stays open for the title.
+const CLOUD_REACH = 0.035; // picture widths
+const CLOUD_SECONDS = 120; // there and back; divides 600
 const FRAME_MS = 33;
 
 /**
  * The background of every page: the moving landscape, with the glass of every pane drawn into it. Without WebGL the
- * plain photograph and tinted panes from the stylesheet remain; people who ask for less motion get a still picture.
+ * plain picture and tinted panes from the stylesheet remain; people who ask for less motion get a still picture.
  */
 export function Glass() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -114,7 +117,7 @@ export function Glass() {
 
     let stopped = false;
     let frame = 0;
-    let photo = ''; // the size wanted now
+    let picture = ''; // the size wanted now
     const textures: (WebGLTexture | null)[] = [null, null];
     let ready = false;
     let drawn = '';
@@ -123,7 +126,7 @@ export function Glass() {
     gl.uniform1i(uniform('sky'), 1);
 
     const load = async (src: string) => {
-      photo = src;
+      picture = src;
       const layers = ['hill', 'sky'].map((layer) => {
         const image = new Image();
         image.src = `/${layer}-${src}.avif`;
@@ -134,14 +137,14 @@ export function Glass() {
       } catch {
         return;
       }
-      if (stopped || photo !== src) return;
+      if (stopped || picture !== src) return;
       layers.forEach((image, unit) => {
         gl.activeTexture(gl.TEXTURE0 + unit);
         gl.deleteTexture(textures[unit]);
         gl.bindTexture(gl.TEXTURE_2D, (textures[unit] = gl.createTexture()));
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
         gl.generateMipmap(gl.TEXTURE_2D);
-        // Mirrored, so the clouds can drift on for ever without a seam.
+        // Mirrored, so no edge shows when clouds drift or grass bends.
         for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.MIRRORED_REPEAT);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       });
@@ -157,7 +160,7 @@ export function Glass() {
       const height = Math.max(document.body.offsetHeight, root.clientHeight);
       const density = Math.min(devicePixelRatio, 1.5, 4096 / Math.max(width, height));
       const wanted = width < 700 && height > width ? 'phone' : width * density > 1920 ? '3840' : '1920';
-      if (wanted !== photo) void load(wanted);
+      if (wanted !== picture) void load(wanted);
       if (!ready) return;
       const found = [...document.querySelectorAll<HTMLElement>(PANES)].slice(0, MAX_PANES);
       const panes = found.flatMap((el) => {
@@ -184,7 +187,7 @@ export function Glass() {
 
     const paint = () => {
       const seconds = Date.now() / 1000; // the same clouds at the same second for everyone
-      gl.uniform1f(where.drift, (seconds * CLOUD_SPEED) % 2);
+      gl.uniform1f(where.drift, CLOUD_REACH * Math.sin(((seconds % CLOUD_SECONDS) / CLOUD_SECONDS) * 2 * Math.PI));
       gl.uniform1f(where.time, seconds % 600);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };

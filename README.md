@@ -61,6 +61,6 @@ Each room has one record: which video, playing or paused, and the position at a 
 
 Run the tests with `npm test`.
 
-Background photo: https://unsplash.com/photos/green-grassy-hillside-under-blue-sky-aidDK9QE9VU (Unsplash License).
+The landscape is original and drawn by `scripts/hills.mjs`. The logo's letters come from Bungee (SIL Open Font License).
 
 The two viewers in the logo are hand-drawn SVG fan art of Rin Okumura (Blue Exorcist) and Yumeko Jabami (Kakegurui). The characters belong to their creators; this site is not affiliated with them.
